@@ -1,0 +1,16 @@
+import { existsSync } from "node:fs";
+import { loadEnvFile } from "node:process";
+import { defineConfig } from "vitest/config";
+import base from "./vitest.config.ts";
+
+if (existsSync(".env")) loadEnvFile();
+
+export default defineConfig({
+  ...base,
+  test: {
+    ...base.test,
+    name: "integration",
+    include: ["tests/integration/**/*.test.ts"],
+    testTimeout: 10000,
+  },
+});
