@@ -24,18 +24,22 @@ export async function limit(scope: string, policy?: Parameters<typeof reserveAtt
 }
 
 export async function checkOwner() {
+  return checkAccess("manageShop");
+}
+
+export async function checkAccess(right: "manageShop" | "catalog" | "warehouse") {
   const context = await current();
-  if (!context?.rights.manageShop) throw new AccessError("Нет доступа к разделу.", 403);
+  if (!context?.rights[right]) throw new AccessError("Нет доступа к разделу.", 403);
   return context;
 }
 
-export function endpoint(handler: (request: Request) => Promise<Response | void>) {
+export function endpoint(handler: (request: Request) => Promise<Response | void>, format = "application/json") {
   return async (request: Request) => {
     try {
       if (request.method !== "GET") {
         const origin = request.headers.get("origin");
         if (!origin || new URL(origin).origin !== new URL(process.env.APP_URL!).origin ||
-          request.headers.get("content-type")?.split(";")[0] !== "application/json") {
+          request.headers.get("content-type")?.split(";")[0] !== format) {
           throw new AccessError("Недопустимый источник запроса.", 403);
         }
       }
@@ -49,9 +53,9 @@ export function endpoint(handler: (request: Request) => Promise<Response | void>
       }
       const code = error instanceof Error && "code" in error ? error.code : "";
       if (code === "P2034") return Response.json({ error: "Данные изменились. Обновите список и повторите." }, { status: 409 });
-      if (code === "P2002") return Response.json({ error: "Почта, табельный номер или ПИН уже заняты." }, { status: 409 });
+      if (code === "P2002") return Response.json({ error: "Запись с такими данными уже существует." }, { status: 409 });
       if (code === "P2025") return Response.json({ error: "Запись не найдена." }, { status: 404 });
-      if (code === "P2003") return Response.json({ error: "Есть связанные записи. Отключите сотрудника вместо удаления." }, { status: 409 });
+      if (code === "P2003") return Response.json({ error: "Проверьте связи записи. Данные, которые уже используются, нельзя удалить или перепривязать." }, { status: 409 });
       console.error("Сбой обработки запроса", new URL(request.url).pathname, error instanceof Error ? error.name : "Ошибка");
       return Response.json({ error: "Сервис временно недоступен. Повторите позже." }, { status: 503 });
     }

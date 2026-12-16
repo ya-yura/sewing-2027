@@ -17,6 +17,8 @@ export function permissions(role: UserRole, hideContractPrice = false) {
     orders: role !== "SEAMSTRESS",
     contractPriceUnit: owner || (tech && !hideContractPrice),
     rates: owner || tech,
+    catalog: owner || tech,
+    warehouse: owner || tech || role === "CUTTER",
     finances: owner,
     payroll: owner,
     ownWork: role === "SEAMSTRESS",

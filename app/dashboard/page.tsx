@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cabinet } from "@/lib/auth/session";
 import { staff } from "@/lib/auth/rbac";
-import { sectionKeys, sections } from "@/lib/sections";
+import { productionLinks, sectionKeys, sections } from "@/lib/sections";
 
 export default async function Overview() {
   const { rights, shop, db, plan, fullName } = await cabinet();
@@ -20,6 +20,8 @@ export default async function Overview() {
     </div> : <h2>{fullName}</h2>}
     <div className="sheet stack">
       <h2>Разделы</h2>
+      {productionLinks(rights).map(([path, title]) =>
+        <Link className="row-link" key={path} href={"/dashboard/" + path}>{title}<span>→</span></Link>)}
       {sectionKeys.filter(key => rights[key]).map(key =>
         <Link className="row-link" href={"/dashboard/" + key} key={key}>{sections[key]}<span>→</span></Link>)}
     </div>

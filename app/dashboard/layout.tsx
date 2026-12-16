@@ -3,7 +3,7 @@ import { Brand } from "@/components/brand";
 import { SessionControls } from "@/components/session-controls";
 import { cabinet } from "@/lib/auth/session";
 import { roles } from "@/lib/auth/rbac";
-import { sectionKeys, sections } from "@/lib/sections";
+import { productionLinks, sectionKeys, sections } from "@/lib/sections";
 
 export default async function Dashboard({ children }: { children: React.ReactNode }) {
   const { shop, session, fullName, rights } = await cabinet();
@@ -16,6 +16,8 @@ export default async function Dashboard({ children }: { children: React.ReactNod
           <Link href="/dashboard/employees">Сотрудники</Link>
           <Link href="/dashboard/profile">Профиль цеха</Link>
         </>}
+        {productionLinks(rights).map(([path, title]) =>
+          <Link key={path} href={"/dashboard/" + path}>{title}</Link>)}
         {sectionKeys.filter(key => rights[key]).map(key =>
           <Link key={key} href={"/dashboard/" + key}>{sections[key]}</Link>)}
       </nav>

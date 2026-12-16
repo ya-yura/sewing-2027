@@ -14,6 +14,8 @@ export function getSystemPrisma() {
 }
 
 type Fields = Record<string, unknown>;
+export type TenantDb = ReturnType<typeof getTenantPrisma>;
+export type Transaction = Parameters<Parameters<TenantDb["$transaction"]>[0]>[0];
 
 function scopedWhere(where: Fields = {}, scope: Fields) {
   // Уникальный ключ должен остаться на верхнем уровне даже у findUnique и upsert.

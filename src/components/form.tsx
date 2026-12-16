@@ -3,11 +3,13 @@
 import { useState, type ReactNode } from "react";
 
 export async function send(url: string, data: object, method = "POST") {
-  const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  const response = await fetch(url, data instanceof FormData ? { method, body: data }
+    : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(body?.error || "Не удалось выполнить запрос.");
   }
+  return response;
 }
 
 export function message(error: unknown) {

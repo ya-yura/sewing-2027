@@ -88,7 +88,11 @@ export async function cabinet() {
 }
 
 export async function owner() {
+  return workspace("manageShop");
+}
+
+export async function workspace(right: "manageShop" | "catalog" | "warehouse") {
   const context = await cabinet();
-  if (!context.rights.manageShop) redirect("/dashboard");
+  if (!context.rights[right]) redirect("/dashboard");
   return context;
 }
