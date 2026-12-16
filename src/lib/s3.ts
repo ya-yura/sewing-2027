@@ -62,12 +62,19 @@ export async function readPhoto(tenantId: string, ref: string) {
   return result.Body.transformToByteArray();
 }
 
+export async function photoResponse(tenantId: string, ref: string | null) {
+  if (!ref) throw new AccessError("Фото не найдено.", 404);
+  return new Response(new Uint8Array(await readPhoto(tenantId, ref)), {
+    headers: { "Content-Type": "image/webp", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
+  });
+}
+
 export async function discardPhoto(tenantId: string, ref: string) {
   try {
     const { local, ...params } = objectKey(tenantId, ref);
     if (local) await unlink(join(root, params.Key));
     else await storage().send(new DeleteObjectCommand(params));
   } catch {
-    console.error("Не удалось очистить неиспользуемое фото модели.");
+    console.error("Не удалось очистить неиспользуемое фото.");
   }
 }

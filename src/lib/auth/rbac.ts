@@ -10,12 +10,16 @@ export const roles = {
 export function permissions(role: UserRole, hideContractPrice = false) {
   const owner = role === "OWNER";
   const tech = role === "TECHNOLOGIST";
+  const contractPriceUnit = owner || (tech && !hideContractPrice);
   return {
     manageShop: owner,
     emailLogin: role !== "SEAMSTRESS",
     terminal: role !== staff.role.not,
     orders: role !== "SEAMSTRESS",
-    contractPriceUnit: owner || (tech && !hideContractPrice),
+    contractPriceUnit,
+    createOrders: contractPriceUnit,
+    cutOrders: owner || tech || role === "CUTTER",
+    splitBundles: owner || tech,
     rates: owner || tech,
     catalog: owner || tech,
     warehouse: owner || tech || role === "CUTTER",
@@ -26,3 +30,5 @@ export function permissions(role: UserRole, hideContractPrice = false) {
     portal: owner,
   };
 }
+
+export type WorkspaceRight = "manageShop" | "warehouse" | "catalog" | "orders" | "createOrders" | "cutOrders" | "splitBundles";

@@ -16,7 +16,7 @@ function fit(font: PDFFont, text: string, size: number, width: number) {
   return chars.length === Array.from(text).length ? text : chars.slice(0, -1).join("") + "…";
 }
 
-async function sheet() {
+export async function sheet() {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const load = async (weight: string) => doc.embedFont(
@@ -25,7 +25,7 @@ async function sheet() {
   return { doc, regular, bold };
 }
 
-async function qrImage(doc: PDFDocument, text: string) {
+export async function qrImage(doc: PDFDocument, text: string) {
   const options = { bcid: "qrcode", text, scale: 5, eclevel: "M", padding: 0 };
   return doc.embedPng(await bwipjs.toBuffer(options));
 }

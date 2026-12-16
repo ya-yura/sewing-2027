@@ -5,7 +5,7 @@ import { AccessError } from "./auth/http";
 import type { Transaction } from "./db";
 import type { movementInput, receiptInput } from "./production-input";
 
-type Actor = { tenantId: string; userId: string };
+export type Actor = { tenantId: string; userId: string };
 const Decimal = Prisma.Decimal;
 
 export async function receive(tx: Transaction, actor: Actor, input: z.output<typeof receiptInput>) {
@@ -49,15 +49,20 @@ export async function issue(tx: Transaction, actor: Actor, input: z.output<typeo
     if (!order) throw new AccessError("Выберите заказ того же давальца, что и рулон.", 409);
   }
   const qty = new Decimal(input.qty);
-  const data = remainingAfter(roll.qtyRemaining, qty, movementType);
-  // При конкурентном списании PostgreSQL повторно проверит исходный остаток под блокировкой.
-  const changed = await tx.fabricRoll.updateMany({
-    where: { id, clientId: roll.clientId, qtyRemaining: roll.qtyRemaining }, data,
-  });
-  if (!changed.count) throw new AccessError("Остаток изменился. Обновите страницу и повторите.", 409);
+  const data = await debitRoll(tx, { id, ...roll }, qty, movementType);
   await tx.fabricMovement.create({ data: {
     tenantId: actor.tenantId, createdById: actor.userId, fabricRollId: id, movementType, qty,
     orderId: movementType === "CUT" ? input.orderId : null, notes: notes || null,
   } });
+  return data;
+}
+
+export async function debitRoll(tx: Transaction, roll: { id: string; clientId: string; qtyRemaining: Prisma.Decimal },
+  qty: Prisma.Decimal, type: "CUT" | "RETURN_CLIENT") {
+  const data = remainingAfter(roll.qtyRemaining, qty, type);
+  // При конкурентном списании PostgreSQL повторно проверит исходный остаток под блокировкой.
+  const { id, clientId, qtyRemaining } = roll;
+  const changed = await tx.fabricRoll.updateMany({ where: { id, clientId, qtyRemaining }, data });
+  if (!changed.count) throw new AccessError("Остаток изменился. Обновите страницу и повторите.", 409);
   return data;
 }

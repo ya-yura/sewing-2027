@@ -14,7 +14,7 @@ export const clientInput = z.strictObject({
 });
 
 // В форме и JSON только строки. Не допускаем скрытого округления при записи DECIMAL(12,s).
-function decimal(scale: 2 | 3, allowZero = false) {
+export function decimal(scale: 2 | 3, allowZero = false) {
   return z.string().trim().regex(scale === 3 ? /^\d{1,9}([.,]\d{1,3})?$/ : /^\d{1,10}([.,]\d{1,2})?$/)
     .transform(value => new Decimal(value.replace(",", ".")))
     .refine(value => allowZero || value.gt("0"))
@@ -24,15 +24,15 @@ function decimal(scale: 2 | 3, allowZero = false) {
 export const stages = { SEWING: "Пошив", FINISHING: "Отделка", QC: "ОТК", PACKING: "Упаковка" } as const;
 export const units = { M: "м", KG: "кг", PCS: "шт." } as const;
 const tag = z.string().trim().min(1).max(50);
-const tags = z.array(tag).min(1).max(100).refine(values => new Set(values.map(v => v.toLowerCase())).size === values.length);
-const operation = z.strictObject({
+export const tags = z.array(tag).min(1).max(100).refine(values => new Set(values.map(v => v.toLowerCase())).size === values.length);
+export const operation = z.strictObject({
   id: z.uuid().optional(), name, equipment: z.string().trim().max(120),
   rateRub: decimal(2, true), normSeconds: z.string().regex(/^[1-9]\d{0,7}$|^$/),
   isRequired: z.boolean(), stage: z.enum(["SEWING", "FINISHING", "QC", "PACKING"]),
 });
 const fabricUnit = z.enum(["M", "KG"]);
 const quantity = decimal(3);
-const norm = z.strictObject({
+export const norm = z.strictObject({
   size: tag, kind: z.enum(["FABRIC", "TRIM"]), material: name, unit: z.enum(["M", "KG", "PCS"]), qty: quantity,
 }).refine(row => row.kind !== "FABRIC" || row.unit !== "PCS");
 

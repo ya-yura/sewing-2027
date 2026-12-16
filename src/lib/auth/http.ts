@@ -3,6 +3,7 @@ import { z } from "zod";
 import { current } from "./session";
 import { authRedis } from "../redis";
 import { reserveAttempt } from "./limiter";
+import type { WorkspaceRight } from "./rbac";
 
 export class AccessError extends Error {
   constructor(message: string, readonly status = 400, readonly retryAfter?: number) {
@@ -27,7 +28,7 @@ export async function checkOwner() {
   return checkAccess("manageShop");
 }
 
-export async function checkAccess(right: "manageShop" | "catalog" | "warehouse") {
+export async function checkAccess(right: WorkspaceRight) {
   const context = await current();
   if (!context?.rights[right]) throw new AccessError("Нет доступа к разделу.", 403);
   return context;

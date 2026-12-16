@@ -62,6 +62,7 @@ enum OrderStatus {
 enum BundleStatus {
   CREATED
   IN_PROGRESS
+  SPLIT
   QC_PASSED
   PACKED
   WRITTEN_OFF
@@ -300,6 +301,7 @@ model Order {
   contractPriceUnit Decimal     @map("contract_price_unit") @db.Decimal(12, 2)
   matrixJson        Json        @map("matrix_json")
   techSnapshotJson  Json        @map("tech_snapshot_json")
+  bundleSequence    Int         @default(0) @map("bundle_sequence")
   status            OrderStatus @default(DRAFT)
 
   tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -363,6 +365,7 @@ model Bundle {
 
   @@unique([tenantId, id])
   @@unique([qrToken])
+  @@unique([tenantId, orderId, bundleCode])
   @@unique([tenantId, orderId, id])
   @@index([tenantId, orderId, cutBatchId])
   @@index([tenantId, orderId, parentBundleId])

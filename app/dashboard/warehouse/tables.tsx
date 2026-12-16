@@ -29,13 +29,16 @@ export function RollList({ rows }: { rows: Row[] }) {
 }
 
 type Movement = {
-  date: string; type: FabricMovementType; quantity: string; user: string; order?: string; notes: string | null;
+  date: string; type: FabricMovementType; quantity: string; user: string; order?: string; notes: string | null; defectId?: string;
 };
 
 export function History({ rows }: { rows: Movement[] }) {
   return <DataTable data={rows} columns={[
     ["Дата, МСК", row => row.date], ["Движение", row => actions[row.type]],
     ["Количество", row => (["RECEIPT", "RETURN_REST"].includes(row.type) ? "+" : "−") + row.quantity],
-    ["Заказ", row => row.order ?? "—"], ["Сотрудник", row => row.user], ["Примечание", row => row.notes || "—"],
+    ["Заказ", row => row.order ?? "—"], ["Сотрудник", row => row.user],
+    ["Примечание", row => row.defectId ? <div>{row.notes}
+      <a className="text-link" target="_blank" rel="noopener" href={"/api/orders/defect?id=" + row.defectId}>Фото брака</a>
+    </div> : row.notes || "—"],
   ]} />;
 }

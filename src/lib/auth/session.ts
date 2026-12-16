@@ -7,7 +7,7 @@ import { UserRole } from "@/generated/prisma/enums";
 import { getTenantPrisma } from "../db";
 import { authRedis } from "../redis";
 import { digest } from "./credentials";
-import { permissions } from "./rbac";
+import { permissions, type WorkspaceRight } from "./rbac";
 import { quotas } from "../billing/quotas";
 import { idleSeconds } from "./terminal";
 
@@ -91,7 +91,7 @@ export async function owner() {
   return workspace("manageShop");
 }
 
-export async function workspace(right: "manageShop" | "catalog" | "warehouse") {
+export async function workspace(right: WorkspaceRight) {
   const context = await cabinet();
   if (!context.rights[right]) redirect("/dashboard");
   return context;

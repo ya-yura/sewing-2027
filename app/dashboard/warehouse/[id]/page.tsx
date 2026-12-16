@@ -15,7 +15,7 @@ export default async function RollPage({ params }: { params: Promise<{ id: strin
       client: { select: { name: true } }, m15Receipt: true,
       movements: {
         select: { movementType: true, qty: true, createdAt: true, createdBy: { select: { fullName: true } },
-          order: { select: { orderNumber: true } }, notes: true },
+          order: { select: { orderNumber: true } }, notes: true, photoUrl: true, id: true },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       },
     },
@@ -67,6 +67,7 @@ export default async function RollPage({ params }: { params: Promise<{ id: strin
       <History rows={roll.movements.map(m => ({
         date: m.createdAt.toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }), type: m.movementType,
         quantity: m.qty.toFixed(3) + " " + unit, user: m.createdBy.fullName, order: m.order?.orderNumber, notes: m.notes,
+        defectId: m.movementType === "DEFECT" && m.photoUrl ? m.id : undefined,
       }))} />
     </section>
   </div>;

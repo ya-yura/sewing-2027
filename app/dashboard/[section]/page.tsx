@@ -2,15 +2,9 @@ import { notFound } from "next/navigation";
 import { cabinet } from "@/lib/auth/session";
 import { sectionKeys, sections } from "@/lib/sections";
 
-async function records(key: keyof typeof sections, { db, rights, session }: Awaited<ReturnType<typeof cabinet>>) {
+async function records(key: keyof typeof sections, { db, session }: Awaited<ReturnType<typeof cabinet>>) {
   const take = 50;
   switch (key) {
-    case "orders": {
-      const orders = await db.order.findMany({ take, orderBy: { deadlineAt: "asc" },
-        select: { orderNumber: true, deadlineAt: true, contractPriceUnit: rights.contractPriceUnit } });
-      return orders.map(row => "№ " + row.orderNumber + " · " + row.deadlineAt.toLocaleDateString("ru-RU")
-        + (rights.contractPriceUnit ? " · " + row.contractPriceUnit.toFixed(2) + " ₽ за шт." : ""));
-    }
     case "rates":
       return (await db.techOperation.findMany({ take, orderBy: { seqOrder: "asc" }, select: { name: true, rateRub: true } }))
         .map(row => row.name + " · " + row.rateRub.toFixed(2) + " ₽");
@@ -21,7 +15,7 @@ async function records(key: keyof typeof sections, { db, rights, session }: Awai
       return (await db.invoiceSaas.findMany({ take, select: { invoiceNumber: true, amountRub: true } }))
         .map(row => "№ " + row.invoiceNumber + " · " + row.amountRub.toFixed(2) + " ₽");
     case "ownWork":
-      return (await db.workLog.findMany({ where: { userId: session.userId }, take, orderBy: { scannedAt: "desc" },
+      return (await db.workLog.findMany({ where: { userId: session.userId, isInheritedFromSplit: false }, take, orderBy: { scannedAt: "desc" },
         select: { operationName: true, qtyUnits: true, scannedAt: true } }))
         .map(row => row.scannedAt.toLocaleDateString("ru-RU") + " · " + row.operationName + " · " + row.qtyUnits + " шт.");
     case "kiz":
