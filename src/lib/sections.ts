@@ -2,9 +2,10 @@ import type { permissions } from "./auth/rbac";
 
 export function productionLinks(rights: ReturnType<typeof permissions>) {
   return [
-    ...(rights.catalog ? [["clients", "Заказчики"], ["models", "Модели и техкарты"]] as const : []),
-    ...(rights.warehouse ? [["warehouse", "Склад тканей"]] as const : []),
-    ...(rights.orders ? [["orders", "Заказы"]] as const : []),
+    ...(rights.ownWork ? [["/terminal/work", "Сканировать пачку"], ["/terminal/earnings", "Мой заработок"]] as const : []),
+    ...(rights.catalog ? [["/dashboard/clients", "Заказчики"], ["/dashboard/models", "Модели и техкарты"]] as const : []),
+    ...(rights.warehouse ? [["/dashboard/warehouse", "Склад тканей"]] as const : []),
+    ...(rights.orders ? [["/dashboard/orders", "Заказы"]] as const : []),
   ];
 }
 

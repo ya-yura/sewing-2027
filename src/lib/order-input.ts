@@ -1,7 +1,9 @@
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { decimal, norm, operation, tags } from "./production-input";
-import type { OrderStatus } from "@/generated/prisma/enums";
+import type { BundleStatus, OrderStatus } from "@/generated/prisma/enums";
+
+export const workingStatuses: BundleStatus[] = ["CREATED", "IN_PROGRESS"];
 
 export function canCut(status: OrderStatus) {
   return status === "DRAFT" || status === "IN_CUTTING" || status === "IN_SEWING";

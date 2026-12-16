@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { Camera } from "./camera";
 import { ScanQrCode } from "lucide-react";
 import { send, message } from "./form";
-import { idleSeconds } from "@/lib/auth/terminal";
+import { clearOperatorSession, idleSeconds } from "@/lib/auth/terminal";
 
 export function Terminal({ initial, shared }: { initial: string; shared: boolean }) {
   const [code, setCode] = useState(initial.toUpperCase());
@@ -11,50 +12,20 @@ export function Terminal({ initial, shared }: { initial: string; shared: boolean
   const [scan, setScan] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const video = useRef<HTMLVideoElement>(null);
 
   async function login(data: { code: string; badgeToken?: string; pin?: string }, isTerminalMode: boolean) {
     setError("");
     setBusy(true);
     try {
-      await send("/api/auth/terminal", { ...data, isTerminalMode });
-      window.location.replace("/dashboard");
+      const response = await send("/api/auth/terminal", { ...data, isTerminalMode });
+      const { destination } = await response.json();
+      clearOperatorSession();
+      window.location.replace(destination);
     } catch (reason) {
       setError(message(reason));
       setBusy(false);
     }
   }
-
-  useEffect(() => {
-    if (!scan) return;
-    let stopped = false;
-    let stop: (() => void) | undefined;
-    async function read() {
-      const { BrowserQRCodeReader } = await import("@zxing/browser");
-      if (stopped || !video.current) return;
-      const controls = await new BrowserQRCodeReader().decodeFromVideoDevice(undefined, video.current, (result, _, camera) => {
-        if (!result || stopped) return;
-        stopped = true;
-        camera.stop();
-        setScan(false);
-        const [shop, badgeToken] = result.getText().split(":");
-        if (!shop || !badgeToken || (code && shop !== code)) {
-          setError("Бейдж не подходит. Проверьте код цеха.");
-          return;
-        }
-        void login({ code: shop, badgeToken }, mode);
-      });
-      stop = () => controls.stop();
-      if (stopped) stop();
-    }
-    void read().catch(() => {
-      if (!stopped) {
-        setScan(false);
-        setError("Не удалось открыть камеру. Разрешите доступ к ней или введите ПИН.");
-      }
-    });
-    return () => { stopped = true; stop?.(); };
-  }, [scan, code, mode]);
 
   return <div className="stack">
     <form className="stack" onSubmit={event => {
@@ -75,7 +46,16 @@ export function Terminal({ initial, shared }: { initial: string; shared: boolean
         <button className="action" disabled={busy}>Войти по ПИН</button>
       </>}
     </form>
-    {scan && <video className="w-full rounded-xl" ref={video} muted playsInline />}
+    {scan && <Camera onError={() => { setScan(false); setError("Разрешите доступ к камере или введите ПИН."); }}
+      onCode={text => {
+        setScan(false);
+        const [shop, badgeToken] = text.split(":");
+        if (!shop || !badgeToken || (code && shop !== code)) {
+          setError("Бейдж не подходит. Проверьте код цеха.");
+          return;
+        }
+        void login({ code: shop, badgeToken }, mode);
+      }} />}
     <button className="secondary" disabled={busy} onClick={() => { setError(""); setScan(!scan); }}>
       <ScanQrCode aria-hidden />{scan ? "Отменить сканирование" : "Сканировать QR-бейдж"}
     </button>

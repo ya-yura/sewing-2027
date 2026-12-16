@@ -17,7 +17,7 @@ export default async function Dashboard({ children }: { children: React.ReactNod
           <Link href="/dashboard/profile">Профиль цеха</Link>
         </>}
         {productionLinks(rights).map(([path, title]) =>
-          <Link key={path} href={"/dashboard/" + path}>{title}</Link>)}
+          <Link key={path} href={path}>{title}</Link>)}
         {sectionKeys.filter(key => rights[key]).map(key =>
           <Link key={key} href={"/dashboard/" + key}>{sections[key]}</Link>)}
       </nav>

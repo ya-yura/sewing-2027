@@ -386,6 +386,7 @@ model WorkLog {
   scannedAt            DateTime @map("scanned_at") @db.Timestamptz(3)
   syncedAt             DateTime @default(now()) @map("synced_at") @db.Timestamptz(3)
   clientEventId        String   @map("client_event_id")
+  scanId               String?  @map("scan_id") @db.Uuid
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   bundle Bundle @relation(fields: [tenantId, bundleId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -393,6 +394,7 @@ model WorkLog {
 
   @@unique([tenantId, bundleId, operationKey])
   @@unique([clientEventId])
+  @@index([tenantId, scanId])
   @@index([tenantId, userId, scannedAt])
   @@map("work_logs")
 }

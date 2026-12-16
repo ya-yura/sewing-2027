@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { BundleStatus } from "@/generated/prisma/enums";
 import { DataTable } from "@/components/data-table";
 import { Form } from "@/components/form";
-import { bundleStatuses } from "@/lib/order-input";
+import { bundleStatuses, workingStatuses } from "@/lib/order-input";
 
 type Row = {
   id: string; code: string; color: string; size: string; status: BundleStatus;
@@ -46,7 +46,7 @@ export function Bundles({ orderId, rows, canSplit }: { orderId: string; rows: Ro
     ["Изделий", row => <div>{row.current} из {row.initial}{!!row.defects && <small>Брак {row.defects}</small>}</div>],
     ["Статус", row => <div>{bundleStatuses[row.status]}<small>Операций закрыто {row.done}</small></div>],
     ["Печать", row => row.current > 0 && <PrintLinks orderId={orderId} id={row.id} />],
-    ["", row => canSplit && row.current > 0 && (row.status === "CREATED" || row.status === "IN_PROGRESS") &&
+    ["", row => canSplit && row.current > 0 && workingStatuses.includes(row.status) &&
       <div className="stack">
         <button type="button" className="text-link" aria-expanded={selected === row.id}
           onClick={() => select(selected === row.id ? "" : row.id)}>Списать брак / Разделить пачку</button>

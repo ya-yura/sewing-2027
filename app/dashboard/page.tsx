@@ -21,7 +21,7 @@ export default async function Overview() {
     <div className="sheet stack">
       <h2>Разделы</h2>
       {productionLinks(rights).map(([path, title]) =>
-        <Link className="row-link" key={path} href={"/dashboard/" + path}>{title}<span>→</span></Link>)}
+        <Link className="row-link" key={path} href={path}>{title}<span>→</span></Link>)}
       {sectionKeys.filter(key => rights[key]).map(key =>
         <Link className="row-link" href={"/dashboard/" + key} key={key}>{sections[key]}<span>→</span></Link>)}
     </div>

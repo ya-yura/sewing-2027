@@ -6,7 +6,7 @@ import type { Transaction } from "./db";
 import { loadModel } from "./models";
 import {
   bundleCount, canCut, childQuantities, movementKeys, netFabric, snapshotSchema, totalUnits, validMatrix,
-  type cutInput, type Matrix, type orderInput, type splitInput,
+  workingStatuses, type cutInput, type Matrix, type orderInput, type splitInput,
 } from "./order-input";
 import { debitRoll, type Actor } from "./warehouse";
 
@@ -114,7 +114,7 @@ export async function splitBundle(tx: Transaction, actor: Actor, input: z.output
   const pieces = childQuantities(parent.qtyCurrent, qty, kind);
   if (!pieces) throw new AccessError("Проверьте количество изделий для разделения или списания.");
   const claimed = await tx.bundle.updateMany({
-    where: { id: bundleId, orderId, qtyCurrent: parent.qtyCurrent, status: { in: ["CREATED", "IN_PROGRESS"] } },
+    where: { id: bundleId, orderId, qtyCurrent: parent.qtyCurrent, status: { in: workingStatuses } },
     data: { qtyCurrent: 0, status: kind === "DEFECT" ? "WRITTEN_OFF" : "SPLIT" },
   });
   if (!claimed.count) throw new AccessError("Эту пачку уже нельзя разделить.", 409);

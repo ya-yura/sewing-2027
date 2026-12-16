@@ -47,6 +47,11 @@ export async function endSession() {
   (await cookies()).delete(cookie);
 }
 
+export async function sessionSeconds() {
+  const key = await sessionKey();
+  return key ? Math.max(0, await authRedis().ttl(key)) : 0;
+}
+
 async function readSession() {
   const key = await sessionKey();
   if (!key) return null;
@@ -74,11 +79,11 @@ export const current = cache(async () => {
     rights: { ...rights, kiz: rights.kiz && plan.kiz, portal: rights.portal && plan.portal } };
 });
 
-export async function touchSession() {
-  const access = await readSession();
-  if (!access?.session.isTerminalMode) return false;
-  const user = await access.db.user.findUnique({ where: access.where, select: { id: true } });
-  return user && await authRedis().expire(access.key, idleSeconds);
+export async function touchSession(verified?: Session) {
+  const session = verified ?? (await current())?.session;
+  if (!session?.isTerminalMode) return false;
+  const key = await sessionKey();
+  return key && await authRedis().expire(key, idleSeconds);
 }
 
 export async function cabinet() {
