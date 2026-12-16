@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { getTenantPrisma, prisma } from "@/lib/db";
+import { getTenantPrisma, getSystemPrisma } from "@/lib/db";
 
 const tenantA = randomUUID();
 const tenantB = randomUUID();
@@ -23,7 +23,7 @@ afterAll(async () => {
     await db.client.deleteMany({ where: { tenantId } });
     await db.tenant.deleteMany({ where: { id: tenantId } });
   }
-  await prisma.$disconnect();
+  await getSystemPrisma().$disconnect();
 });
 
 it("не раскрывает чужой цех через уникальные поля, связи, фильтры и агрегаты", async () => {

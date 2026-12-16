@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, expect, it } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
-import { getTenantPrisma, prisma } from "@/lib/db";
+import { getTenantPrisma, getSystemPrisma } from "@/lib/db";
 
-afterAll(() => prisma.$disconnect());
+afterAll(() => getSystemPrisma().$disconnect());
 
 const zero = new Prisma.Decimal("0");
 const negative = new Prisma.Decimal("-1");

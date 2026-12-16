@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import { afterAll, expect, it, vi } from "vitest";
 
 vi.stubEnv("DATABASE_URL", "postgresql://localhost:1/unused");
-const { getTenantPrisma, prisma } = await import("@/lib/db");
-vi.unstubAllEnvs();
-
-afterAll(() => prisma.$disconnect());
+const { getTenantPrisma, getSystemPrisma } = await import("@/lib/db");
+afterAll(async () => {
+  await getSystemPrisma().$disconnect();
+  vi.unstubAllEnvs();
+});
 
 it.each(["", " ", "\t\n"])("отклоняет пустой идентификатор цеха %j", tenantId => {
   expect(() => getTenantPrisma(tenantId)).toThrow("Не указан идентификатор цеха");

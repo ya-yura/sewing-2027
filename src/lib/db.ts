@@ -5,11 +5,13 @@ import { envSchema } from "./env";
 const globalDb = globalThis as typeof globalThis & { prisma?: PrismaClient };
 
 // Общий пул. Для работы с данными цеха используйте только getTenantPrisma.
-export const prisma = globalDb.prisma ??= new PrismaClient({
-  adapter: new PrismaPg({
-    connectionString: envSchema.shape.DATABASE_URL.parse(process.env.DATABASE_URL),
-  }),
-});
+export function getSystemPrisma() {
+  return globalDb.prisma ??= new PrismaClient({
+    adapter: new PrismaPg({
+      connectionString: envSchema.shape.DATABASE_URL.parse(process.env.DATABASE_URL),
+    }),
+  });
+}
 
 type Fields = Record<string, unknown>;
 
@@ -41,7 +43,7 @@ export function getTenantPrisma(tenantId: string) {
     throw new Error("Не указан идентификатор цеха.");
   }
 
-  return prisma.$extends({
+  return getSystemPrisma().$extends({
     name: "tenant",
     query: {
       $allOperations({ model, operation, args, query }) {

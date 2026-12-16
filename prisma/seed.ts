@@ -1,7 +1,8 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { hash } from "bcryptjs";
+import { pinCredentials } from "../src/lib/auth/credentials";
 import { Prisma, type FabricUnit, type OperationStage } from "../src/generated/prisma/client";
-import { getTenantPrisma, prisma } from "../src/lib/db";
+import { getTenantPrisma, getSystemPrisma } from "../src/lib/db";
 
 const tenantId = "0be63a3f-b668-4a2b-a835-4cb76d2a0c7e";
 const db = getTenantPrisma(tenantId);
@@ -80,15 +81,22 @@ async function seed() {
     { fullName: "Дарья Белова", role: "SEAMSTRESS" },
     { fullName: "Нина Лебедева", role: "PACKER_QC" },
   ] as const;
+  const pins = new Set<string>();
+  function nextPin() {
+    let value: string;
+    do { value = String(randomInt(10000)).padStart(4, "0"); } while (pins.has(value));
+    pins.add(value);
+    return value;
+  }
   const access = staff.map(person => ({
     person,
-    secret: "email" in person ? randomBytes(15).toString("base64url") : String(randomInt(100000, 1000000)),
+    secret: "email" in person ? randomBytes(15).toString("base64url") : nextPin(),
   }));
   // Хеширование выполняем до открытия транзакции.
-  const users = await Promise.all(access.map(async ({ person, secret }) => {
-    const digest = await hash(secret, 12);
-    const auth = "email" in person ? { passwordHash: digest } : { pinHash: digest, badgeToken: randomUUID() };
-    return { ...person, ...auth, tenantId };
+  const users = await Promise.all(access.map(async ({ person, secret }, index) => {
+    const auth = "email" in person ? { passwordHash: await hash(secret, 12) } : await pinCredentials(tenantId, secret);
+    const badge = person.role === "OWNER" ? {} : { badgeToken: randomUUID(), employeeNumber: String(index) };
+    return { ...person, ...auth, ...badge, tenantId };
   }));
 
   await db.$transaction(async tx => {
@@ -141,7 +149,8 @@ async function seed() {
     }
   });
 
-  console.log("Создано ООО ШвейМастер. Сохраните доступы к демо-цеху, они выводятся один раз.");
+  const shop = await db.tenant.findFirstOrThrow({ select: { terminalCode: true } });
+  console.log("Создано ООО ШвейМастер. Код цеха", shop.terminalCode, "Сохраните доступы, они выводятся один раз.");
   for (const { person, secret } of access) {
     console.log("email" in person ? `${person.email} — пароль ${secret}` : `${person.fullName} — ПИН ${secret}`);
   }
@@ -150,5 +159,5 @@ async function seed() {
 try {
   await seed();
 } finally {
-  await prisma.$disconnect();
+  await getSystemPrisma().$disconnect();
 }

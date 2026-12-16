@@ -52,3 +52,54 @@
 @layer base {
   * { @apply border-border outline-ring/50; }
 }
+
+@layer components {
+  .access { @apply mx-auto flex min-h-svh max-w-lg flex-col justify-center gap-6 px-4 py-8; }
+  .brand { @apply flex items-center gap-2 text-2xl font-bold tracking-tight; }
+  .brand::after { content: ""; @apply ml-2 grow border-t-2 border-dashed opacity-30; }
+  .access h1, .workspace h1 { @apply text-3xl font-bold tracking-tight sm:text-4xl; }
+  .workspace h2 { @apply text-xl font-bold tracking-tight; }
+  .stack { @apply flex min-w-0 flex-col gap-5; }
+  .sheet { @apply rounded-2xl border bg-card p-5 shadow-sm sm:p-7; }
+  .eyebrow { @apply mb-2 text-sm font-bold text-primary; }
+  .stack label { @apply flex min-w-0 flex-col gap-1.5 text-sm font-bold; }
+  .stack .check { @apply flex-row items-start gap-3 font-normal leading-5; }
+  .stack small { @apply block text-sm font-normal text-muted-foreground; }
+  .stack input:not([type=hidden],[type=checkbox]), .stack select {
+    @apply min-h-11 w-full rounded-lg border border-[#abbeb5] bg-white px-3 py-2 text-base font-normal text-foreground;
+  }
+  .check input { @apply size-5 shrink-0 accent-primary; }
+  .stack input.pin { @apply min-h-16 text-center text-3xl tracking-[.5em]; }
+  .action, .secondary, .danger, .exit {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-3 font-bold transition-colors disabled:cursor-wait disabled:opacity-60;
+  }
+  .action { @apply bg-primary text-white hover:bg-[#08493e]; }
+  .secondary { @apply border border-primary/20 bg-secondary text-primary hover:bg-accent; }
+  .danger { @apply text-destructive hover:bg-red-50; }
+  .text-link { @apply text-center font-bold text-primary hover:underline; }
+  .problem { @apply text-sm font-bold text-destructive; }
+  .terms { @apply text-sm leading-6 text-muted-foreground; }
+  .terms summary { @apply cursor-pointer font-bold text-primary; }
+  .terms p { @apply mt-2; }
+  .fields, .tiles { @apply grid gap-4 sm:grid-cols-2; }
+  .bar { @apply flex flex-wrap items-center justify-between gap-4; }
+  .cabinet { @apply min-h-svh lg:grid lg:grid-cols-[17rem_1fr]; }
+  .cabinet aside { @apply flex min-w-0 flex-col gap-5 bg-[#103e37] p-5 text-white lg:sticky lg:top-0 lg:h-svh lg:gap-9 lg:overflow-auto lg:p-7; }
+  .cabinet nav { @apply -mx-2 flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible; }
+  .cabinet nav a { @apply shrink-0 rounded-lg px-3 py-2 hover:bg-white/10 focus:bg-white/10; }
+  .account { @apply mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-white/25 pt-4 text-sm lg:flex-col lg:items-start; }
+  .account p { @apply text-white/75; }
+  .timer { @apply rounded-md bg-amber-100 px-3 py-2 text-base text-amber-950 tabular-nums; }
+  .exit { @apply px-1 py-1 hover:underline; }
+  .workspace { @apply mx-auto w-full min-w-0 max-w-5xl px-4 py-8 sm:px-8 sm:py-12; overflow-wrap: anywhere; }
+  .metric { @apply text-3xl tabular-nums tracking-tight; }
+  .tiles .text-link { @apply text-left; }
+  .row-link { @apply flex justify-between border-t pt-4 font-bold text-primary hover:underline; }
+  .editor > summary { @apply flex min-h-10 cursor-pointer items-center gap-3 font-bold; }
+  .editor > summary::after { content: "+"; @apply ml-auto text-2xl font-normal text-primary; }
+  .editor[open] > summary::after { content: "−"; }
+  .editor[open] > summary { @apply mb-5; }
+  .person { @apply border-b py-4 first:pt-0 last:border-0 last:pb-0; }
+  .status, .muted-status { @apply rounded-full bg-accent px-3 py-1 text-xs text-primary; }
+  .muted-status { @apply bg-muted text-muted-foreground; }
+}

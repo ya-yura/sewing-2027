@@ -23,3 +23,16 @@ export async function pingRedis(url: string) {
     client.disconnect();
   }
 }
+
+let shared: Redis | undefined;
+
+export function authRedis() {
+  if (!shared) {
+    if (!process.env.REDIS_URL) throw new Error("Не задан адрес Redis.");
+    shared = new Redis(process.env.REDIS_URL, {
+      connectTimeout: 2000, commandTimeout: 3000, maxRetriesPerRequest: 1,
+    });
+    shared.on("error", () => console.error("Сбой подключения к Redis."));
+  }
+  return shared;
+}
