@@ -6,3 +6,497 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum PlanTier {
+  START
+  PRO
+  FACTORY
+}
+
+enum UserRole {
+  OWNER
+  TECHNOLOGIST
+  CUTTER
+  SEAMSTRESS
+  PACKER_QC
+}
+
+enum FabricUnit {
+  M
+  KG
+}
+
+enum FabricRollStatus {
+  IN_STOCK
+  PARTIAL
+  DEPLETED
+  RETURNED
+}
+
+enum FabricMovementType {
+  RECEIPT
+  CUT
+  RETURN_REST
+  WASTE_NORM
+  WASTE_OVER
+  DEFECT
+  RETURN_CLIENT
+}
+
+enum OperationStage {
+  SEWING
+  FINISHING
+  QC
+  PACKING
+}
+
+enum OrderStatus {
+  DRAFT
+  IN_CUTTING
+  IN_SEWING
+  IN_PACKING
+  COMPLETED
+  SHIPPED
+}
+
+enum BundleStatus {
+  CREATED
+  IN_PROGRESS
+  QC_PASSED
+  PACKED
+  WRITTEN_OFF
+}
+
+enum PayrollAdjustmentType {
+  DEFECT
+  BONUS
+  HOURLY
+  ADVANCE
+}
+
+enum PayrollPeriodStatus {
+  OPEN
+  CLOSED
+}
+
+enum KizStatus {
+  FREE
+  PRINTED
+  VERIFIED
+  DAMAGED
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PAID
+  CANCELLED
+}
+
+model Tenant {
+  id                String    @id @default(uuid()) @db.Uuid
+  name              String
+  inn               String    @db.VarChar(10)
+  kpp               String?   @db.VarChar(9)
+  legalAddress      String?   @map("legal_address")
+  planTier          PlanTier  @default(START) @map("plan_tier")
+  subscriptionUntil DateTime? @map("subscription_until") @db.Timestamptz(3)
+  settingsJson      Json      @default("{}") @map("settings_json")
+
+  users              User[]
+  clients            Client[]
+  m15Receipts        M15Receipt[]
+  fabricRolls        FabricRoll[]
+  fabricMovements    FabricMovement[]
+  models             Model[]
+  techOperations     TechOperation[]
+  orders             Order[]
+  cutBatches         CutBatch[]
+  bundles            Bundle[]
+  workLogs           WorkLog[]
+  payrollAdjustments PayrollAdjustment[]
+  payrollPeriods     PayrollPeriod[]
+  gtinMaps           OrderGtinMap[]
+  kizCodes           KizPool[]
+  invoices           InvoiceSaas[]
+  auditLogs          AuditLog[]
+
+  @@index([inn])
+  @@map("tenants")
+}
+
+model User {
+  id               String   @id @default(uuid()) @db.Uuid
+  tenantId         String   @map("tenant_id") @db.Uuid
+  fullName         String   @map("full_name")
+  role             UserRole
+  email            String?
+  passwordHash     String?  @map("password_hash")
+  pinHash          String?  @map("pin_hash")
+  badgeToken       String?  @map("badge_token")
+  hourlyOrBaseRate Decimal? @map("hourly_or_base_rate") @db.Decimal(12, 2)
+  isActive         Boolean  @default(true) @map("is_active")
+
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fabricMovements    FabricMovement[]
+  cutBatches         CutBatch[]
+  workLogs           WorkLog[]
+  payrollAdjustments PayrollAdjustment[] @relation("AdjustmentRecipient")
+  createdAdjustments PayrollAdjustment[] @relation("AdjustmentAuthor")
+  closedPeriods      PayrollPeriod[]
+  auditLogs          AuditLog[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, badgeToken])
+  @@unique([email])
+  @@index([tenantId, role, isActive])
+  @@map("users")
+}
+
+model Client {
+  id           String  @id @default(uuid()) @db.Uuid
+  tenantId     String  @map("tenant_id") @db.Uuid
+  name         String
+  inn          String? @db.VarChar(10)
+  contactName  String? @map("contact_name")
+  contactPhone String? @map("contact_phone")
+  tgChatId     BigInt? @map("tg_chat_id")
+  portalToken  String  @default(uuid()) @map("portal_token")
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  m15Receipts M15Receipt[]
+  fabricRolls FabricRoll[]
+  models      Model[]
+  orders      Order[]
+
+  @@unique([tenantId, id])
+  @@unique([portalToken])
+  @@index([tenantId, name])
+  @@map("clients")
+}
+
+model M15Receipt {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  clientId    String   @map("client_id") @db.Uuid
+  docNumber   String   @map("doc_number")
+  docDate     DateTime @map("doc_date") @db.Date
+  contractRef String?  @map("contract_ref")
+  notes       String?
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  client Client       @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  rolls  FabricRoll[]
+
+  @@unique([tenantId, clientId, id])
+  @@index([tenantId, clientId, docDate])
+  @@map("m15_receipts")
+}
+
+model FabricRoll {
+  id           String           @id @default(uuid()) @db.Uuid
+  tenantId     String           @map("tenant_id") @db.Uuid
+  clientId     String           @map("client_id") @db.Uuid
+  m15ReceiptId String           @map("m15_receipt_id") @db.Uuid
+  materialName String           @map("material_name")
+  color        String
+  lotNumber    String?          @map("lot_number")
+  unit         FabricUnit
+  qtyDoc       Decimal          @map("qty_doc") @db.Decimal(12, 3)
+  qtyFact      Decimal          @map("qty_fact") @db.Decimal(12, 3)
+  qtyRemaining Decimal          @map("qty_remaining") @db.Decimal(12, 3)
+  widthCm      Decimal?         @map("width_cm") @db.Decimal(12, 2)
+  status       FabricRollStatus @default(IN_STOCK)
+
+  tenant     Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  client     Client           @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  m15Receipt M15Receipt       @relation(fields: [tenantId, clientId, m15ReceiptId], references: [tenantId, clientId, id], onDelete: Restrict, onUpdate: Restrict)
+  movements  FabricMovement[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, clientId, status])
+  @@index([tenantId, clientId, m15ReceiptId])
+  @@map("fabric_rolls")
+}
+
+model FabricMovement {
+  id           String             @id @default(uuid()) @db.Uuid
+  tenantId     String             @map("tenant_id") @db.Uuid
+  fabricRollId String             @map("fabric_roll_id") @db.Uuid
+  orderId      String?            @map("order_id") @db.Uuid
+  cutBatchId   String?            @map("cut_batch_id") @db.Uuid
+  movementType FabricMovementType @map("movement_type")
+  qty          Decimal            @db.Decimal(12, 3)
+  photoUrl     String?            @map("photo_url")
+  notes        String?
+  createdById  String             @map("created_by_id") @db.Uuid
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fabricRoll FabricRoll @relation(fields: [tenantId, fabricRollId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  order      Order?     @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  cutBatch   CutBatch?  @relation(fields: [tenantId, orderId, cutBatchId], references: [tenantId, orderId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy  User       @relation(fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, fabricRollId, createdAt])
+  @@index([tenantId, orderId, cutBatchId])
+  @@map("fabric_movements")
+}
+
+model Model {
+  id                   String  @id @default(uuid()) @db.Uuid
+  tenantId             String  @map("tenant_id") @db.Uuid
+  clientId             String  @map("client_id") @db.Uuid
+  skuInternal          String  @map("sku_internal")
+  name                 String
+  sizesJson            Json    @map("sizes_json")
+  colorsJson           Json    @map("colors_json")
+  photoUrl             String? @map("photo_url")
+  consumptionNormsJson Json    @default("{}") @map("consumption_norms_json")
+
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  client     Client          @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  operations TechOperation[]
+  orders     Order[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, skuInternal])
+  @@unique([tenantId, clientId, id])
+  @@map("models")
+}
+
+model TechOperation {
+  id          String         @id @default(uuid()) @db.Uuid
+  tenantId    String         @map("tenant_id") @db.Uuid
+  modelId     String         @map("model_id") @db.Uuid
+  seqOrder    Int            @map("seq_order")
+  name        String
+  equipment   String?
+  rateRub     Decimal        @map("rate_rub") @db.Decimal(12, 2)
+  normSeconds Int?           @map("norm_seconds")
+  isRequired  Boolean        @default(true) @map("is_required")
+  stage       OperationStage
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  model  Model  @relation(fields: [tenantId, modelId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, modelId, seqOrder])
+  @@map("tech_operations")
+}
+
+model Order {
+  id                String      @id @default(uuid()) @db.Uuid
+  tenantId          String      @map("tenant_id") @db.Uuid
+  clientId          String      @map("client_id") @db.Uuid
+  modelId           String      @map("model_id") @db.Uuid
+  orderNumber       String      @map("order_number")
+  deadlineAt        DateTime    @map("deadline_at") @db.Timestamptz(3)
+  contractPriceUnit Decimal     @map("contract_price_unit") @db.Decimal(12, 2)
+  matrixJson        Json        @map("matrix_json")
+  techSnapshotJson  Json        @map("tech_snapshot_json")
+  status            OrderStatus @default(DRAFT)
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fabricMovements FabricMovement[]
+  client          Client           @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  model           Model            @relation(fields: [tenantId, clientId, modelId], references: [tenantId, clientId, id], onDelete: Restrict, onUpdate: Restrict)
+  cutBatches      CutBatch[]
+  bundles         Bundle[]
+  gtinMaps        OrderGtinMap[]
+  kizCodes        KizPool[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, orderNumber])
+  @@index([tenantId, status, deadlineAt])
+  @@index([tenantId, clientId, modelId])
+  @@map("orders")
+}
+
+model CutBatch {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  orderId        String   @map("order_id") @db.Uuid
+  cutterId       String   @map("cutter_id") @db.Uuid
+  cutDate        DateTime @map("cut_date") @db.Date
+  totalUnitsCut  Int      @map("total_units_cut")
+  matrixFactJson Json     @map("matrix_fact_json")
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fabricMovements FabricMovement[]
+  order           Order            @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  cutter          User             @relation(fields: [tenantId, cutterId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  bundles         Bundle[]
+
+  @@unique([tenantId, orderId, id])
+  @@index([tenantId, orderId, cutDate])
+  @@map("cut_batches")
+}
+
+model Bundle {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @map("tenant_id") @db.Uuid
+  orderId        String       @map("order_id") @db.Uuid
+  cutBatchId     String       @map("cut_batch_id") @db.Uuid
+  parentBundleId String?      @map("parent_bundle_id") @db.Uuid
+  bundleCode     String       @map("bundle_code")
+  color          String
+  size           String
+  qtyInitial     Int          @map("qty_initial")
+  qtyCurrent     Int          @map("qty_current")
+  qrToken        String       @default(uuid()) @map("qr_token")
+  status         BundleStatus @default(CREATED)
+
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order              Order               @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  cutBatch           CutBatch            @relation(fields: [tenantId, orderId, cutBatchId], references: [tenantId, orderId, id], onDelete: Restrict, onUpdate: Restrict)
+  parentBundle       Bundle?             @relation("BundleSplit", fields: [tenantId, orderId, parentBundleId], references: [tenantId, orderId, id], onDelete: Restrict, onUpdate: Restrict)
+  children           Bundle[]            @relation("BundleSplit")
+  workLogs           WorkLog[]
+  payrollAdjustments PayrollAdjustment[]
+  kizCodes           KizPool[]
+
+  @@unique([tenantId, id])
+  @@unique([qrToken])
+  @@unique([tenantId, orderId, id])
+  @@index([tenantId, orderId, cutBatchId])
+  @@index([tenantId, orderId, parentBundleId])
+  @@map("bundles")
+}
+
+model WorkLog {
+  id                   String   @id @default(uuid()) @db.Uuid
+  tenantId             String   @map("tenant_id") @db.Uuid
+  bundleId             String   @map("bundle_id") @db.Uuid
+  operationKey         String   @map("operation_key")
+  operationName        String   @map("operation_name")
+  userId               String   @map("user_id") @db.Uuid
+  qtyUnits             Int      @map("qty_units")
+  rateRub              Decimal  @map("rate_rub") @db.Decimal(12, 2)
+  totalRub             Decimal  @map("total_rub") @db.Decimal(12, 2)
+  isInheritedFromSplit Boolean  @default(false) @map("is_inherited_from_split")
+  scannedAt            DateTime @map("scanned_at") @db.Timestamptz(3)
+  syncedAt             DateTime @default(now()) @map("synced_at") @db.Timestamptz(3)
+  clientEventId        String   @map("client_event_id")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  bundle Bundle @relation(fields: [tenantId, bundleId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  user   User   @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, bundleId, operationKey])
+  @@unique([clientEventId])
+  @@index([tenantId, userId, scannedAt])
+  @@map("work_logs")
+}
+
+model PayrollAdjustment {
+  id          String                @id @default(uuid()) @db.Uuid
+  tenantId    String                @map("tenant_id") @db.Uuid
+  userId      String                @map("user_id") @db.Uuid
+  bundleId    String?               @map("bundle_id") @db.Uuid
+  type        PayrollAdjustmentType
+  amountRub   Decimal               @map("amount_rub") @db.Decimal(12, 2)
+  reason      String
+  periodDate  DateTime              @map("period_date") @db.Date
+  createdById String                @map("created_by_id") @db.Uuid
+
+  tenant    Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user      User    @relation("AdjustmentRecipient", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy User    @relation("AdjustmentAuthor", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  bundle    Bundle? @relation(fields: [tenantId, bundleId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, userId, periodDate])
+  @@map("payroll_adjustments")
+}
+
+model PayrollPeriod {
+  id         String              @id @default(uuid()) @db.Uuid
+  tenantId   String              @map("tenant_id") @db.Uuid
+  startDate  DateTime            @map("start_date") @db.Date
+  endDate    DateTime            @map("end_date") @db.Date
+  status     PayrollPeriodStatus @default(OPEN)
+  closedAt   DateTime?           @map("closed_at") @db.Timestamptz(3)
+  closedById String?             @map("closed_by_id") @db.Uuid
+
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  closedBy User?  @relation(fields: [tenantId, closedById], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, startDate, endDate])
+  @@map("payroll_periods")
+}
+
+model OrderGtinMap {
+  id        String  @id @default(uuid()) @db.Uuid
+  tenantId  String  @map("tenant_id") @db.Uuid
+  orderId   String  @map("order_id") @db.Uuid
+  color     String
+  size      String
+  gtin14    String  @db.VarChar(14)
+  mpBarcode String? @map("mp_barcode")
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order    Order     @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  kizCodes KizPool[]
+
+  @@unique([tenantId, orderId, gtin14])
+  @@map("order_gtin_maps")
+}
+
+model KizPool {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  orderId    String    @map("order_id") @db.Uuid
+  gtin14     String    @db.VarChar(14)
+  kizCi      String    @map("kiz_ci")
+  kizFullRaw String    @map("kiz_full_raw")
+  bundleId   String?   @map("bundle_id") @db.Uuid
+  boxCode    String?   @map("box_code")
+  status     KizStatus @default(FREE)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant  Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order   Order        @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gtinMap OrderGtinMap @relation(fields: [tenantId, orderId, gtin14], references: [tenantId, orderId, gtin14], onDelete: Restrict, onUpdate: Restrict)
+  bundle  Bundle?      @relation(fields: [tenantId, orderId, bundleId], references: [tenantId, orderId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, kizCi])
+  @@index([tenantId, orderId, gtin14, status])
+  @@index([tenantId, orderId, bundleId])
+  @@map("kiz_pool")
+}
+
+model InvoiceSaas {
+  id            String        @id @default(uuid()) @db.Uuid
+  tenantId      String        @map("tenant_id") @db.Uuid
+  invoiceNumber String        @map("invoice_number")
+  planTier      PlanTier      @map("plan_tier")
+  periodMonths  Int           @map("period_months")
+  amountRub     Decimal       @map("amount_rub") @db.Decimal(12, 2)
+  status        InvoiceStatus @default(UNPAID)
+  bankDocId     String?       @map("bank_doc_id")
+  paidAt        DateTime?     @map("paid_at") @db.Timestamptz(3)
+  pdfUrl        String?       @map("pdf_url")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([invoiceNumber])
+  @@index([tenantId, status])
+  @@map("invoices_saas")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String?  @map("entity_id")
+  diffJson    Json?    @map("diff_json")
+  ipAddr      String?  @map("ip_addr") @db.Inet
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actorUser User?  @relation(fields: [tenantId, actorUserId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, entityType, entityId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("audit_logs")
+}
