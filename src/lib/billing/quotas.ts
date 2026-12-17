@@ -1,6 +1,6 @@
 import type { PlanTier } from "@/generated/prisma/enums";
 
-const plans = {
+export const plans = {
   START: { employees: 15, kiz: false, portal: false },
   PRO: { employees: 40, kiz: true, portal: true },
   FACTORY: { employees: 100, kiz: true, portal: true },
