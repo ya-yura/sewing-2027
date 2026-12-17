@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { milestones } from "@/lib/telegram/events";
 import { AccessError } from "@/lib/auth/http";
 import { lockFreeCodes, type Transaction } from "@/lib/db";
 import { snapshotSchema, workingStatuses } from "@/lib/order-input";
@@ -89,7 +90,9 @@ export async function pack(tx: Transaction, tenantId: string, input: Input) {
     ids = printed.map(row => row.id);
   }
   if (action === "verify" && verified === qtyCurrent) {
-    await tx.bundle.update({ where: { id: bundleId }, data: { status: "PACKED" } });
+    await tx.bundle.update({ where: { id: bundleId }, data: { status: "PACKED", packedAt: new Date() } });
+    const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { clientId: true } });
+    await milestones(tx, tenantId, order.clientId, orderId, "packing");
     card.status = "PACKED";
   }
   return { card: { ...card, verified, printed, damaged, qrToken }, ids };

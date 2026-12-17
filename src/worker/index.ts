@@ -1,10 +1,14 @@
 import { UnrecoverableError, Worker } from "bullmq";
+import { Api } from "grammy";
 import { getEnv } from "../lib/env";
 import { queueName, type LabelData } from "../lib/kiz/jobs";
 import { generateLabelsPdf } from "./jobs/generateLabelsPdf";
 import { createWorkerRedis } from "../lib/redis";
+import { startNotifications } from "./jobs/telegram";
 
 const connection = createWorkerRedis(getEnv().REDIS_URL);
+const stopNotifications = process.env.TELEGRAM_WEBHOOK_SECRET
+  ? startNotifications(connection, new Api(getEnv().TELEGRAM_BOT_TOKEN)) : undefined;
 const worker = new Worker<unknown, string, string>(
   "shveypotok",
   async (job) => {
@@ -24,7 +28,7 @@ labels.on("failed", job => console.error("Не удалось подготови
 
 async function shutdown() {
   try {
-    await Promise.all([worker.close(), labels.close()]);
+    await Promise.all([worker.close(), labels.close(), stopNotifications?.()]);
   } finally {
     connection.disconnect();
   }

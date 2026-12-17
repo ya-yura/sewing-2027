@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { milestones } from "./telegram/events";
 import type { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { AccessError } from "./auth/http";
@@ -101,6 +102,7 @@ export async function recordCut(tx: Transaction, actor: Actor, input: z.output<t
   await tx.fabricMovement.createMany({ data: movements });
   await makeBundles(tx, { tenantId, orderId, cutBatchId }, parts);
   if (order.status === "DRAFT") await tx.order.update({ where: { id: orderId }, data: { status: "IN_CUTTING" } });
+  await milestones(tx, tenantId, order.clientId, orderId, "cut");
   return { id: cutBatchId, count: parts.length };
 }
 

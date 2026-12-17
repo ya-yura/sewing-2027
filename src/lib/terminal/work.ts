@@ -7,6 +7,7 @@ import { snapshotSchema, workingStatuses } from "@/lib/order-input";
 import type { Card, Scan } from "./types";
 import { assertOpen } from "@/lib/payroll/period";
 import { moscowDate } from "@/lib/payroll/calc";
+import { milestones } from "@/lib/telegram/events";
 
 export const token = z.uuid().toLowerCase();
 // Не доверяем полям расчёта, включая присланные клиентом сумму, расценку и количество.
@@ -96,7 +97,7 @@ export async function recordWork(db: TenantDb, actor: { tenantId: string; userId
       if (previous) return previous;
       const bundle = await tx.bundle.findUnique({
         where: { qrToken }, select: {
-          id: true, orderId: true, qtyCurrent: true, order: { select: { techSnapshotJson: true } },
+          id: true, orderId: true, qtyCurrent: true, order: { select: { techSnapshotJson: true, clientId: true } },
         },
       });
       if (!bundle) throw new AccessError("Пачка не найдена.", 404);
@@ -122,6 +123,7 @@ export async function recordWork(db: TenantDb, actor: { tenantId: string; userId
       await tx.workLog.createMany({ data: rows });
       await tx.order.updateMany({ where: { id: bundle.orderId, status: { in: ["DRAFT", "IN_CUTTING"] } },
         data: { status: "IN_SEWING" } });
+      await milestones(tx, tenantId, bundle.order.clientId, bundle.orderId, "sewing");
       return { replayed: false, totalRub: sum(rows) };
     });
   } catch (error) {

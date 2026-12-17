@@ -13,7 +13,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   if (!z.uuid().safeParse(id).success) notFound();
   const order = await db.order.findUnique({
     where: { id }, select: {
-      orderNumber: true, deadlineAt: true, status: true, client: { select: { name: true } },
+      orderNumber: true, deadlineAt: true, status: true, client: { select: { id: true, name: true } },
       contractPriceUnit: rights.contractPriceUnit, matrixJson: true, techSnapshotJson: true,
       cutBatches: { orderBy: { cutDate: "desc" }, select: {
         id: true, cutDate: true, totalUnitsCut: true, matrixFactJson: true, cutter: { select: { fullName: true } },
@@ -44,6 +44,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       {snapshot && plan && rights.cutOrders && canCut(order.status) &&
         <Link className="action" href={"/dashboard/orders/" + id + "/cut"}>Акт раскроя</Link>}
     </header>
+    {rights.catalog && <div className="tools"><b>Отчёт по сырью</b>
+      {["pdf", "xlsx"].map(type => <a key={type} className="secondary"
+        href={`/api/reports/tolling?clientId=${order.client.id}&orderId=${id}&type=${type}`}>{type.toUpperCase()}</a>)}
+    </div>}
     {!snapshot || !plan ? <p className="problem">В заказе нет сохранённой техкарты или плана. Раскрой недоступен.</p> : <>
       <section className="sheet stack">
         <div className="bar"><h2>{snapshot.modelName} · {snapshot.skuInternal}</h2>

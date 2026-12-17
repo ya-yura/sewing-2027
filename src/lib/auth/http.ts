@@ -64,7 +64,8 @@ export function endpoint(handler: (request: Request) => Promise<Response | void>
       if (code === "P2002") return Response.json({ error: "Запись с такими данными уже существует." }, { status: 409 });
       if (code === "P2025") return Response.json({ error: "Запись не найдена." }, { status: 404 });
       if (code === "P2003") return Response.json({ error: "Проверьте связи записи. Данные, которые уже используются, нельзя удалить или перепривязать." }, { status: 409 });
-      console.error("Сбой обработки запроса", new URL(request.url).pathname, error instanceof Error ? error.name : "Ошибка");
+      const path = new URL(request.url).pathname.replace(/^\/portal\/[^/]+/, "/portal/***");
+      console.error("Сбой обработки запроса", path, error instanceof Error ? error.name : "Ошибка");
       return Response.json({ error: "Сервис временно недоступен. Повторите позже." }, { status: 503 });
     }
   };

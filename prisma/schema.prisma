@@ -168,8 +168,9 @@ model Client {
   inn          String? @db.VarChar(10)
   contactName  String? @map("contact_name")
   contactPhone String? @map("contact_phone")
-  tgChatId     BigInt? @map("tg_chat_id")
+  tgChatId     BigInt? @unique @map("tg_chat_id")
   portalToken  String  @default(uuid()) @map("portal_token")
+  notices      ClientNotice[]
 
   tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   m15Receipts M15Receipt[]
@@ -181,6 +182,22 @@ model Client {
   @@unique([portalToken])
   @@index([tenantId, name])
   @@map("clients")
+}
+
+model ClientNotice {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  clientId    String    @map("client_id") @db.Uuid
+  event       String
+  sourceId    String    @map("source_id") @db.Uuid
+  binding     String
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(3)
+  client      Client    @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([tenantId, sourceId, event])
+  @@index([tenantId, processedAt, createdAt])
+  @@map("client_notices")
 }
 
 model M15Receipt {
@@ -354,6 +371,7 @@ model Bundle {
   qtyCurrent     Int          @map("qty_current")
   qrToken        String       @default(uuid()) @map("qr_token")
   status         BundleStatus @default(CREATED)
+  packedAt       DateTime?    @map("packed_at") @db.Timestamptz(3)
 
   tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   order              Order               @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)

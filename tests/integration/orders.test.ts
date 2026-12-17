@@ -6,6 +6,7 @@ import { createOrder, recordCut, splitBundle } from "@/lib/orders";
 import { cutInput, orderInput, snapshotSchema } from "@/lib/order-input";
 import { modelInput } from "@/lib/production-input";
 import { saveModel } from "@/lib/models";
+import { tollingReport } from "@/lib/reports/tollingReport";
 
 afterAll(() => getSystemPrisma().$disconnect());
 
@@ -47,7 +48,7 @@ async function scenario(run: (tx: Transaction, data: Fixture) => Promise<void>, 
   const result = getTenantPrisma(tenantId).$transaction(async tx => {
     await run(tx, await setup(tx, tenantId));
     throw rollback;
-  });
+  }, { timeout: 15000 });
   if (failure) await expect(result).rejects.toThrow(failure);
   else await expect(result).rejects.toBe(rollback);
 }
@@ -65,6 +66,10 @@ it("снимок сохраняет операции, расценки, норм
     expect(snapshot.norms[0]).toMatchObject({ size: "S", qty: "0.420" });
     await recordCut(tx, actor, cut);
     expect(await tx.bundle.count()).toBe(2);
+    const report = await tollingReport(tx, saved.clientId, { orderId });
+    expect(report?.rows[0]).toEqual(["Шёлк", "Мята", "м", "0.000", "10.000", "9.240", "9.000", "0.400",
+      "0.100", "1.000", "0.500", "0.000", "0.000", "0.000"]);
+    expect(report?.header.join(" ")).toContain("М-15 № А");
   }));
 
 it("PostgreSQL не позволяет перезаписать снимок", () =>

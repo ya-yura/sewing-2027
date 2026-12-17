@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { milestones } from "./telegram/events";
 import type { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { AccessError } from "./auth/http";
@@ -26,6 +27,7 @@ export async function receive(tx: Transaction, actor: Actor, input: z.output<typ
     tenantId, createdById, fabricRollId: row.id, movementType: "RECEIPT", qty: row.qtyFact,
     notes: "М-15 № " + header.docNumber + " · Расхождение " + row.qtyFact.minus(row.qtyDoc).toFixed(3),
   })) });
+  await milestones(tx, tenantId, input.clientId, receipt.id, "receipt");
   return receipt;
 }
 
