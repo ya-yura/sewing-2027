@@ -40,6 +40,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     <header className="bar">
       <div><p className="eyebrow">{order.client.name} · {orderStatuses[order.status]}</p><h1>Заказ № {order.orderNumber}</h1></div>
       {rights.manageKiz && <Link className="secondary" href={"/dashboard/orders/" + id + "/kiz"}>Маркировка КИЗ</Link>}
+      {rights.kiz && <a className="secondary" href={"/api/packing/registry?orderId=" + id}>Выгрузить реестр КИ</a>}
       {snapshot && plan && rights.cutOrders && canCut(order.status) &&
         <Link className="action" href={"/dashboard/orders/" + id + "/cut"}>Акт раскроя</Link>}
     </header>

@@ -39,7 +39,11 @@ export async function insertCodes(tx: Transaction, tenantId: string, orderId: st
 
 export async function bindGtin(tx: Transaction, input: z.output<typeof binding>) {
   const { orderId, gtin14, color, size, mpBarcode } = input;
-  const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { matrixJson: true } });
+  // Сериализуем конкурирующие привязки разных GTIN одного варианта.
+  const order = await tx.order.update({ where: { id: orderId }, data: { bundleSequence: { increment: 0 } }, select: { matrixJson: true } });
+  if (await tx.orderGtinMap.findFirst({ where: { orderId, color, size } })) {
+    throw new AccessError("К этому цвету и размеру уже привязан GTIN.", 409);
+  }
   if (!matrixSchema.parse(order.matrixJson).some(row => row.color === color && row.size === size)) {
     throw new AccessError("Такого сочетания цвета и размера нет в плане заказа.");
   }

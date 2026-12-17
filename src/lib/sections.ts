@@ -6,6 +6,7 @@ export function productionLinks(rights: ReturnType<typeof permissions>) {
     ...(rights.catalog ? [["/dashboard/clients", "Заказчики"], ["/dashboard/models", "Модели и техкарты"]] as const : []),
     ...(rights.warehouse ? [["/dashboard/warehouse", "Склад тканей"]] as const : []),
     ...(rights.orders ? [["/dashboard/orders", "Заказы"]] as const : []),
+    ...(rights.kiz ? [["/dashboard/packing", "ОТК и упаковка"]] as const : []),
     ...(rights.payroll ? [["/dashboard/payroll", "Зарплата"]] as const : []),
   ];
 }

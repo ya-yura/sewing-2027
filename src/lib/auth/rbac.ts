@@ -32,4 +32,4 @@ export function permissions(role: UserRole, hideContractPrice = false) {
   };
 }
 
-export type WorkspaceRight = "manageShop" | "warehouse" | "catalog" | "orders" | "createOrders" | "cutOrders" | "splitBundles" | "ownWork" | "payroll" | "manageKiz";
+export type WorkspaceRight = "manageShop" | "warehouse" | "catalog" | "orders" | "createOrders" | "cutOrders" | "splitBundles" | "ownWork" | "payroll" | "manageKiz" | "kiz";

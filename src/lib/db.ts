@@ -39,6 +39,17 @@ function scopedData(model: Prisma.ModelName, data: Fields, scope: Fields, create
   return create ? { ...data, ...scope } : data;
 }
 
+function lockSql(tenantId: string, orderId: string, gtin: string, count: number) {
+  return Prisma.sql`SELECT id, kiz_ci, kiz_full_raw FROM kiz_pool
+    WHERE tenant_id = ${tenantId}::uuid AND order_id = ${orderId}::uuid
+      AND gtin14 = ${gtin} AND status = 'FREE'
+    ORDER BY id ASC LIMIT ${count} FOR UPDATE SKIP LOCKED`;
+}
+
+export function lockFreeCodes(tx: Transaction, tenantId: string, orderId: string, gtin: string, count: number) {
+  return tx.$queryRaw<{ id: string; kiz_ci: string; kiz_full_raw: string }[]>(lockSql(tenantId, orderId, gtin, count));
+}
+
 /** В приложении tenantId поступает только из проверенной серверной сессии. */
 export function getTenantPrisma(tenantId: string) {
   if (typeof tenantId !== "string" || !tenantId.trim()) {
@@ -49,6 +60,15 @@ export function getTenantPrisma(tenantId: string) {
     name: "tenant",
     query: {
       $allOperations({ model, operation, args, query }) {
+        // Разрешаем только один шаблон, пересобирая SQL с цехом из сессии.
+        if (operation === "$queryRaw" && args instanceof Prisma.Sql) {
+          const [scope, orderId, gtin, count] = args.values;
+          if (scope === tenantId && typeof orderId === "string" && typeof gtin === "string" &&
+            typeof count === "number" && Number.isSafeInteger(count) && count > 0) {
+            const safe = lockSql(tenantId, orderId, gtin, count);
+            if (args.text === safe.text) return query(safe);
+          }
+        }
         if (!model || !Object.hasOwn(Prisma.ModelName, model)) {
           throw new Error("Прямые SQL-запросы в контексте цеха запрещены.");
         }
