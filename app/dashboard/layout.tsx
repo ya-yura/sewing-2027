@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpLink } from "./help-link";
 import { Brand } from "@/components/brand";
 import { SessionControls } from "@/components/session-controls";
 import { cabinet } from "@/lib/auth/session";
@@ -12,6 +13,7 @@ export default async function Dashboard({ children }: { children: React.ReactNod
       <Brand />
       <nav aria-label="Меню кабинета">
         <Link href="/dashboard">Обзор</Link>
+        <HelpLink />
         {rights.manageShop && <>
           <Link href="/dashboard/employees">Сотрудники</Link>
           <Link href="/dashboard/profile">Профиль цеха</Link>

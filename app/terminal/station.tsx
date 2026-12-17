@@ -41,6 +41,11 @@ function Screen({ mode, user, lock, afterScan, countdown, seconds }: Props) {
     {mode === "earnings" ? <Report revision={revision} scope={user.scope} lock={lock} />
       : countdown ? <button className="action" onClick={lock}>Выйти сейчас</button>
         : ready && <Workplace user={user} queue={queue} revision={revision} submit={submit} lock={lock} clear={clear} />}
+    {!countdown && <details className="terms">
+      <summary>Как отметить работу</summary>
+      <p>Считайте QR с маршрутного листа. Сверьте размер, цвет и количество, отметьте до трёх выполненных операций и проверьте сумму перед подтверждением.</p>
+      <p>Если нет связи, дождитесь отправки очереди на этом устройстве под своим именем. Не очищайте данные браузера.</p>
+    </details>}
   </div>;
 }
 

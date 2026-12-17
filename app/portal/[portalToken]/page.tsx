@@ -20,7 +20,10 @@ export default async function Portal({ params }: { params: Promise<{ portalToken
   return <main className="workspace stack">
     <header className="bar">
       <div><p className="eyebrow">{client.tenant.name} · Кабинет заказчика</p><h1>{client.name}</h1></div>
-      <Refresh />
+      <div className="tools">
+        <a className="text-link" href="/help?topic=customer" target="_blank" rel="noreferrer">Как пользоваться порталом</a>
+        <Refresh />
+      </div>
     </header>
     <div className="bar"><h2>Заказы · {list.length}</h2><a className="text-link" href="#stock">Остатки ткани ↓</a></div>
     {!list.length && <p>Заказов пока нет.</p>}

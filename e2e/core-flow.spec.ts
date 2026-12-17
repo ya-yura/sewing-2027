@@ -22,6 +22,9 @@ test("от регистрации цеха до сдельной оплаты з
   for (const name of ["consent", "offer"]) await page.locator('[name="' + name + '"]').check();
   await button("Создать цех").click();
   await page.waitForURL("**/dashboard");
+  await expect(page.getByText("0 из 7", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Добавить сотрудника" })).toBeVisible();
+  if (process.env.GUIDE_PREVIEW) await page.screenshot({ path: "dist/dashboard.png" });
   const employee = await page.request.post("/api/employees", {
     headers: { Origin: baseURL! },
     data: { fullName: worker, employeeNumber: "A1", role: "SEAMSTRESS", pin: "1234", isActive: true },
@@ -99,7 +102,11 @@ test("от регистрации цеха до сдельной оплаты з
     expect((await sent).ok()).toBe(true);
   } finally { await terminal.close(); }
 
-  await open("/dashboard/payroll");
+  await open("/dashboard");
+  await expect(page.getByText("7 из 7", { exact: true })).toBeVisible();
+  await page.getByText("Первая смена пройдена").click();
+  await page.getByRole("link", { name: "Открыть зарплату" }).click();
+  await page.waitForURL("**/dashboard/payroll");
   const row = page.getByRole("row").filter({ hasText: worker });
   await expect(row.getByText("105,00", { exact: true })).toHaveCount(2);
   await row.getByText(worker).click();
