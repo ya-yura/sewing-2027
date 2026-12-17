@@ -7,6 +7,7 @@ import { AccessError } from "./auth/http";
 import { envSchema } from "./env";
 
 const root = join(process.cwd(), ".uploads");
+const localStorageEnabled = () => process.env.PHOTO_STORAGE === "local";
 let client: S3Client | undefined;
 function storage() {
   if (client) return client;
@@ -22,7 +23,7 @@ function storage() {
 function objectKey(tenantId: string, ref: string) {
   const [scheme, key] = ref.split(":");
   if (!key || !key.startsWith(tenantId + "/") || !/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.webp$/.test(key)
-    || !(scheme === "s3" || (scheme === "local" && process.env.NODE_ENV === "development"))) {
+    || !(scheme === "s3" || (scheme === "local" && (localStorageEnabled() || process.env.NODE_ENV === "development")))) {
     throw new AccessError("Фото недоступно.", 404);
   }
   return { local: scheme === "local", Key: key, Bucket: process.env.S3_BUCKET };
@@ -43,15 +44,17 @@ async function preparePhoto(file: File) {
 export async function uploadPhoto(tenantId: string, file: File) {
   const body = await preparePhoto(file);
   const Key = tenantId + "/" + randomUUID() + ".webp";
-  try {
-    await storage().send(new PutObjectCommand({ Bucket: process.env.S3_BUCKET, Key, Body: body, ContentType: "image/webp" }));
-    return "s3:" + Key;
-  } catch {
-    if (process.env.NODE_ENV !== "development") throw new AccessError("Не удалось сохранить фото в хранилище.", 503);
-    await mkdir(join(root, tenantId), { recursive: true });
-    await writeFile(join(root, Key), body, { flag: "wx" });
-    return "local:" + Key;
+  if (!localStorageEnabled()) {
+    try {
+      await storage().send(new PutObjectCommand({ Bucket: process.env.S3_BUCKET, Key, Body: body, ContentType: "image/webp" }));
+      return "s3:" + Key;
+    } catch {
+      if (process.env.NODE_ENV !== "development") throw new AccessError("Не удалось сохранить фото в хранилище.", 503);
+    }
   }
+  await mkdir(join(root, tenantId), { recursive: true });
+  await writeFile(join(root, Key), body, { flag: "wx" });
+  return "local:" + Key;
 }
 
 export async function readPhoto(tenantId: string, ref: string) {

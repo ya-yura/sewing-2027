@@ -1,0 +1,12 @@
+shveypotok.151.252.104.38.sslip.io {
+	encode zstd gzip
+	header {
+		X-Robots-Tag "noindex, nofollow, noarchive"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+	}
+	reverse_proxy shveypotok-web:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+}

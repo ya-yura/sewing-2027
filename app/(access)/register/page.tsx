@@ -1,8 +1,12 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Credentials, Form } from "@/components/form";
 import { Company } from "@/components/company";
 
+export const dynamic = "force-dynamic";
+
 export default function Register() {
+  if (process.env.REGISTRATION_CLOSED === "1") redirect("/login");
   return <>
     <div><p className="eyebrow">14 дней на тарифе PRO</p><h1>Регистрация цеха</h1></div>
     <Form url="/api/auth/register" submit="Создать цех" destination="/dashboard">

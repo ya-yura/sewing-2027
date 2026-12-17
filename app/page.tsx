@@ -20,7 +20,7 @@ export default async function Home() {
       <nav className="stack">
         <Link className="action" href={context ? "/dashboard" : "/login"}>{context ? "Открыть кабинет" : "Войти в кабинет"}</Link>
         <Link className="secondary" href="/terminal">Терминал цеха</Link>
-        <Link className="text-link" href="/register">Зарегистрировать цех</Link>
+        {process.env.REGISTRATION_CLOSED !== "1" && <Link className="text-link" href="/register">Зарегистрировать цех</Link>}
       </nav>
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-8">
         <p className="text-sm text-muted-foreground">Состояние системы</p>

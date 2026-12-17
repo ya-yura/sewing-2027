@@ -1,9 +1,10 @@
 import { owner } from "@/lib/auth/session";
 import { Company } from "@/components/company";
-import { Form } from "@/components/form";
+import { Credentials, Form } from "@/components/form";
 
 export default async function Profile() {
-  const { shop, plan } = await owner();
+  const { shop, plan, db, session } = await owner();
+  const account = await db.user.findUniqueOrThrow({ where: { id: session.userId }, select: { email: true } });
   const { name, inn, kpp, legalAddress, hideContractPrice, terminalCode } = shop;
   const link = new URL("/terminal?code=" + terminalCode + "&shared=1", process.env.APP_URL).href;
   return <div className="stack">
@@ -21,10 +22,20 @@ export default async function Profile() {
     </div>
     <section className="sheet stack">
       <h2>Реквизиты и доступ</h2>
+      {!inn && <p className="problem">Заполните реквизиты организации перед оформлением документов.</p>}
       <Form url="/api/profile" submit="Сохранить изменения">
         <Company initial={{ name, inn, kpp, legalAddress }} />
         <label className="check"><input type="checkbox" name="hideContractPrice" defaultChecked={hideContractPrice} />
           Скрыть от технолога договорную цену за единицу</label>
+      </Form>
+    </section>
+    <section className="sheet stack" id="account">
+      <h2>Вход владельца</h2>
+      <p>Укажите почту для входа и новый пароль. После сохранения потребуется войти заново на всех устройствах.</p>
+      <Form url="/api/profile/account" submit="Обновить доступ" destination="/login">
+        <label>Текущий пароль<input type="password" autoComplete="current-password" name="currentPassword" required /></label>
+        <Credentials email={account.email ?? ""} />
+        <label>Повторите новый пароль<input type="password" autoComplete="new-password" name="repeat" required /></label>
       </Form>
     </section>
   </div>;

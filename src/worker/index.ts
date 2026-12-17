@@ -1,14 +1,14 @@
 import { UnrecoverableError, Worker } from "bullmq";
 import { Api } from "grammy";
-import { getEnv } from "../lib/env";
+import { envSchema } from "../lib/env";
 import { queueName, type LabelData } from "../lib/kiz/jobs";
 import { generateLabelsPdf } from "./jobs/generateLabelsPdf";
 import { createWorkerRedis } from "../lib/redis";
 import { startNotifications } from "./jobs/telegram";
 
-const connection = createWorkerRedis(getEnv().REDIS_URL);
+const connection = createWorkerRedis(envSchema.shape.REDIS_URL.parse(process.env.REDIS_URL));
 const stopNotifications = process.env.TELEGRAM_WEBHOOK_SECRET
-  ? startNotifications(connection, new Api(getEnv().TELEGRAM_BOT_TOKEN)) : undefined;
+  ? startNotifications(connection, new Api(envSchema.shape.TELEGRAM_BOT_TOKEN.parse(process.env.TELEGRAM_BOT_TOKEN))) : undefined;
 const worker = new Worker<unknown, string, string>(
   "shveypotok",
   async (job) => {

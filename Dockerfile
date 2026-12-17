@@ -13,6 +13,11 @@ CMD ["./node_modules/.bin/prisma", "migrate", "deploy"]
 FROM migrate AS generated
 RUN npx --offline prisma generate
 
+FROM generated AS maintenance
+COPY tsconfig.json ./
+COPY src/lib ./src/lib
+COPY scripts/owner.ts ./scripts/
+
 FROM generated AS worker-build
 COPY tsconfig.json ./
 COPY src ./src
@@ -38,6 +43,7 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
+RUN mkdir -p /app/.uploads && chown node:node /app/.uploads
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

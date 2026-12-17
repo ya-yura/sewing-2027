@@ -5,6 +5,10 @@ import { authRedis } from "@/lib/redis";
 import { current, endSession, startSession, touchSession } from "@/lib/auth/session";
 import { GET as badges } from "../../app/api/employees/badges/route";
 import { POST as profile } from "../../app/api/profile/route";
+import { POST as account } from "../../app/api/profile/account/route";
+import { POST as register } from "../../app/api/auth/register/route";
+import { byPassword } from "@/lib/auth/accounts";
+import { hash } from "bcryptjs";
 
 const jar = new Map<string, string>();
 vi.mock("next/headers", () => ({
@@ -58,4 +62,36 @@ it("проверяет подпись, отзыв сессии, роль и та
   await endSession();
   jar.set("shop_session", saved);
   expect(await current()).toBeNull();
+});
+
+it("закрывает регистрацию и отзывает все сеансы после смены доступа владельца", async () => {
+  const post = (data: object) => new Request(new URL("/api/profile/account", process.env.APP_URL), {
+    method: "POST", headers: { origin: new URL(process.env.APP_URL!).origin, "content-type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  vi.stubEnv("REGISTRATION_CLOSED", "1");
+  try {
+    expect((await register(post({}))).status).toBe(403);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+  const initial = randomUUID();
+  const password = randomUUID();
+  const email = randomUUID() + "@example.test";
+  const data = { email, currentPassword: initial, password, repeat: password };
+  expect((await account(post(data))).status).toBe(403);
+  await db.tenant.upsert({ where: { id: tenantId }, update: {}, create: { id: tenantId, name: "Цех", inn: "" } });
+  const user = await db.user.create({ data: { tenantId, fullName: "Владелец", role: "OWNER", passwordHash: await hash(initial, 12) } });
+  await startSession(user);
+  const old = jar.get("shop_session")!;
+  jar.clear();
+  await startSession(user);
+  expect((await account(post({ ...data, currentPassword: "ошибка" }))).status).toBe(403);
+  expect((await account(post({ ...data, repeat: initial }))).status).toBe(400);
+  expect((await account(post(data))).status).toBe(200);
+  expect(await current()).toBeNull();
+  jar.set("shop_session", old);
+  expect(await current()).toBeNull();
+  expect(await byPassword(email, initial)).toBeNull();
+  expect(await byPassword(email, password)).toMatchObject({ id: user.id });
 });

@@ -1,0 +1,94 @@
+name: shveypotok
+
+x-db: &database
+  DATABASE_URL: postgresql://shveypotok:${POSTGRES_PASSWORD:?}@postgres:5432/shveypotok
+
+x-runtime: &runtime
+  <<: *database
+  APP_URL: https://${SITE_DOMAIN:?}
+  REDIS_URL: redis://redis:6379/0
+  AUTH_SECRET: ${AUTH_SECRET:?}
+  REGISTRATION_CLOSED: "1"
+  PHOTO_STORAGE: local
+  DADATA_API_KEY: ${DADATA_API_KEY:-}
+  TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+  TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+
+x-limits: &limits
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "5m", max-file: "2" }
+
+x-app: &app
+  <<: *limits
+  init: true
+  environment: *runtime
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    <<: *limits
+    image: postgres:16-alpine
+    mem_limit: 384m
+    cpus: 0.55
+    environment:
+      POSTGRES_USER: shveypotok
+      POSTGRES_DB: shveypotok
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "shveypotok", "-d", "shveypotok"]
+      interval: 5s
+      retries: 20
+  redis:
+    <<: *limits
+    image: redis:7-alpine
+    mem_limit: 192m
+    cpus: 0.2
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+  migrate:
+    image: shveypotok-k:maintenance
+    mem_limit: 640m
+    cpus: 0.65
+    environment: *database
+    depends_on:
+      postgres: { condition: service_healthy }
+  web:
+    <<: *app
+    image: shveypotok-k:web
+    mem_limit: 640m
+    cpus: 0.85
+    volumes: [photos:/app/.uploads]
+    networks:
+      default:
+      edge:
+        aliases: [shveypotok-web]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 15s
+      timeout: 6s
+      retries: 8
+  worker:
+    <<: *app
+    image: shveypotok-k:worker
+    mem_limit: 448m
+    cpus: 0.5
+    stop_grace_period: 30s
+
+volumes:
+  pgdata:
+  redisdata:
+  photos:
+networks:
+  edge:
+    external: true
+    name: shveypotok-edge

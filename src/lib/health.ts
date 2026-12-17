@@ -1,6 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
-import { getEnv } from "./env";
+import { envSchema } from "./env";
 import { pingRedis } from "./redis";
 
 const globalDb = globalThis as typeof globalThis & { healthDb?: PrismaClient };
@@ -20,7 +20,7 @@ export async function pingPostgres(url: string) {
 }
 
 export async function checkHealth() {
-  const { DATABASE_URL, REDIS_URL } = getEnv();
+  const { DATABASE_URL, REDIS_URL } = envSchema.pick({ DATABASE_URL: true, REDIS_URL: true }).parse(process.env);
   const [postgres, redis] = await Promise.all([
     pingPostgres(DATABASE_URL).catch(() => false),
     pingRedis(REDIS_URL).catch(() => false),
