@@ -1,6 +1,6 @@
 {
   "name": "shveypotok",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",
-    "start": "next start -p 3001",
+    "start": "node --env-file-if-exists=.env scripts/start.mjs",
     "setup:env": "node scripts/setup-env.mjs",
     "telegram:webhook": "node --env-file-if-exists=.env scripts/telegram-webhook.mjs",
     "typecheck": "tsc --noEmit",
@@ -19,7 +19,8 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "worker:dev": "tsx watch --env-file-if-exists=.env src/worker/index.ts",
     "worker:start": "tsx --env-file-if-exists=.env src/worker/index.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.0.0",
@@ -54,11 +55,13 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^22.18.0",
     "@types/pg": "^8.15.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "esbuild": "0.28.2",
     "eslint": "^9.39.0",
     "eslint-config-next": "16.5.2",
     "prisma": "7.10.1",

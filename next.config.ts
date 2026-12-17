@@ -1,6 +1,11 @@
-/** @type {import("next").NextConfig} */
-const config = {
-  turbopack: { root: import.meta.dirname },
+import type { NextConfig } from "next";
+
+const config: NextConfig = {
+  output: "standalone",
+  outputFileTracingIncludes: {
+    "/*": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs", "./node_modules/@napi-rs/canvas*/**/*"],
+  },
+  turbopack: { root: process.cwd() },
   poweredByHeader: false,
   devIndicators: false,
   async headers() {

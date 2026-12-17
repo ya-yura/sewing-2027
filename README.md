@@ -1,4 +1,4 @@
-# ШвейПоток
+# ШвейПоток 1.0
 
 Приложение для швейного производства. На главной странице доступны вход в кабинет, терминал, регистрация и состояние PostgreSQL и Redis. Воркер BullMQ работает отдельным процессом и отвечает на задание `ping` в очереди `shveypotok`.
 
@@ -170,31 +170,102 @@ npm run dev
 - При создании указывайте `tenantId` из той же сессии в соответствии с типами Prisma. Расширение подставляет свой идентификатор при вставке и запрещает его изменение. Для связей передавайте скалярные ключи, например `clientId`. Несколько связанных записей создавайте через `db.$transaction(async tx => …)`. Вложенные записи, включая `connect`, запрещены. Для чтения доступны `include` и `select`.
 - Деньги, метраж и вес задавайте через `new Prisma.Decimal("12.350")`, для округления используйте `Prisma.Decimal.ROUND_HALF_UP`. В JSON норм расхода и снимков техкарт передавайте десятичные значения строками. ИНН предусмотрен только для организаций.
 
+## Проверки релиза
+
+1. Установите зависимости и запустите PostgreSQL и Redis по инструкции выше. Освободите порт 3110. В чистом терминале без экспортированных DATABASE_URL и REDIS_URL подготовьте отдельную локальную БД и Redis № 11. При первом запуске выполните
+
+```sh
+docker compose exec -T postgres createdb -U shveypotok shveypotok_test
+node scripts/setup-test.mjs
+npx playwright install chromium
+```
+
+Скрипт применяет миграции и записывает адреса в локальный `.env.test`. Системные переменные имеют приоритет. Не используйте рабочие данные. При новых миграциях выполните `node --env-file=.env.test node_modules/prisma/build/index.js migrate deploy`.
+
+2. Запустите проверки из корня проекта
+
+```sh
+npx prisma validate
+npm run typecheck
+npm run lint
+npm test
+npm run test:unit
+npm run test:integration
+npm run build
+npm run test:e2e
+```
+
+Обе команды модульных тестов работают без БД. Интеграционные тесты используют PostgreSQL и Redis. Для отдельных гонок выполните `npm run test:integration -- concurrency`. Пять швей одновременно закрывают одну операцию, два упаковщика претендуют на 15 кодов по 10 каждому. Проверяются ответы обработчиков и записи в базе.
+
+Playwright запускает собранный сервер через `npm start`, создаёт тестовый цех и проверяет начисление 105,00 ₽ за десять изделий. Вход швеи выполняется в отдельной сессии, ввод сканера имитируется клавиатурой. Данные цеха остаются в тестовой БД. Для установленного Chrome задайте PLAYWRIGHT_CHANNEL=chrome. После теста можно запустить сборку вручную через `npm start` и отдельно `npm run worker:start`.
+
 ## Запуск в контейнерах
 
-Для локального запуска всех пяти сервисов выполните
+После локальных миграций выполните `docker compose --profile dev up -d --build --wait`. Веб-сервер доступен на http://localhost:3001. Для остановки с сохранением томов выполните `docker compose --profile dev down`.
+
+## Развёртывание на VPS в РФ
+
+1. На VPS в РФ (например, Selectel или Timeweb) установите Docker Engine с Compose v2 и Git. Настройте DNS A домена на адрес VPS, AAAA только при рабочем IPv6. Откройте TCP 80 и 443, UDP 443 для HTTP/3. Ограничьте доступ по SSH. PostgreSQL, Redis и порт 3000 наружу не публикуются.
+2. Создайте два отдельных закрытых бакета в российском регионе S3 для файлов приложения и резервных копий. Выдайте независимые ключи. Для копий потребуются список, запись, чтение и удаление в префиксе `shveypotok/postgres/`.
+3. Разместите репозиторий в `/opt/shveypotok`. В этом каталоге выполните
 
 ```sh
-docker compose build web
-docker compose --profile dev up -d --wait
+umask 077
+cp .env.example .env.production
+touch .env.backup
+chmod 600 .env.production .env.backup
 ```
 
-Для продакшна подготовьте отдельный `.env` с собственными секретами, токенами, публичным `APP_URL` и адресом внешнего S3. Удалите `DOCKER_S3_ENDPOINT` либо укажите в нём адрес внешнего хранилища. Используйте URL-безопасный пароль PostgreSQL. Внутри сети Compose адреса PostgreSQL и Redis задаются именами контейнерных сервисов. Перед запуском настройте HTTPS на обратном прокси, направленном на `127.0.0.1:3001`.
+В `.env.production` добавьте SITE_DOMAIN без протокола и пути. Задайте отдельные POSTGRES_PASSWORD и AUTH_SECRET (для каждого выполните `openssl rand -hex 32`), S3_ENDPOINT по HTTPS, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY и ключи сервисов из примера. Для бота см. раздел подключения выше. Compose задаёт DATABASE_URL, REDIS_URL и APP_URL сам. Не переносите локальный .env на сервер.
+
+4. Из каталога проекта выполните
 
 ```sh
-docker compose build web
-docker compose up -d --wait
+prod() { docker compose --env-file .env.production -f docker-compose.prod.yml "$@"; }
+prod config --quiet
+prod build web worker migrate
+prod up -d --wait
+prod ps -a
+prod logs --tail=40 migrate worker caddy
+curl -fsS https://ваш-домен/api/health
 ```
 
-Образ приложения общий для веб-сервера и воркера. Секреты передаются при запуске. Чтобы остановить весь локальный стенд с сохранением томов, выполните `docker compose --profile dev down`.
+Миграции выполняются до запуска приложения, ожидаемый код завершения migrate равен 0. Caddy получает и продлевает сертификат, хранит его в томе caddydata и сжимает ответы zstd/gzip. В логах проверьте готовность отдельного воркера. Для обновления сначала сделайте резервную копию, затем повторите сборку и запуск. Не удаляйте тома командой down -v.
 
-## Проверки
+Воркер собирается из `src/worker/index.ts` через esbuild. В его образ попадают только исполняемый модуль и локальные шрифты. Playwright используется в E2E и отсутствует в рабочих контейнерах web и worker.
 
-- `npm run typecheck` и `npm run lint` проверяют код.
-- `npm test` и `npm run test:unit` запускают модульные тесты без внешних сервисов.
-- `npm run test:integration` проверяет изоляцию цехов, регистрацию, доступ, конкуренцию за квоту, блокировку ПИН, ограничения, журнал движений, неизменяемость снимка, откат раскроя, наследование операций, параллельные сканы и расчёт заработка. Используйте отдельные локальные PostgreSQL с применёнными миграциями и Redis из `DATABASE_URL` и `REDIS_URL`.
-- `npx prisma validate` проверяет схему. После изменения схемы выполните `npx prisma generate`. При установке зависимостей клиент генерируется автоматически.
-- `npm run build` собирает приложение. Для запуска сборки используйте `npm start` и в другом терминале `npm run worker:start`.
+Контейнер web содержит standalone-сборку с локальными шрифтами. Команда `docker build --target web -t shveypotok:web20 .` собирает совместимый вариант на node:20-alpine. Оба файла Compose выбирают Node 24 Alpine, поскольку Node 20 снята с поддержки и установленный pdfjs-dist требует Node 22.13 или новее. Используйте Node 24 для импорта PDF.
+
+## Ежедневный зашифрованный бэкап
+
+На отдельной машине с age выполните `age-keygen -o recovery.key`. Сохраните закрытый ключ вне VPS и бакета. На сервер перенесите только публичную строку age1… и заполните `.env.backup`
+
+```dotenv
+AGE_RECIPIENT=age1...
+BACKUP_ENDPOINT=https://адрес-S3
+BACKUP_BUCKET=имя-бакета-копий
+AWS_DEFAULT_REGION=регион-провайдера
+AWS_ACCESS_KEY_ID=ключ
+AWS_SECRET_ACCESS_KEY=секрет
+```
+
+Выполните `prod build backup` и `prod run --rm --no-deps backup`. Скрипт scripts/backup.sh передаёт поток pg_dump в age, на диск попадает только шифротекст. После загрузки скрипт повторно скачивает объект, сверяет SHA-256 и удаляет свои копии старше 30 суток по времени S3. При версионировании настройте удаление устаревших версий в бакете. Отдельно резервируйте файлы приложения и секреты.
+
+Добавьте строку в crontab пользователя с доступом к Docker и каталогу проекта. Время указано по часам сервера. Настройте мониторинг кода возврата и свежести копий.
+
+```cron
+15 3 * * * cd /opt/shveypotok && /usr/bin/flock -n .backup.lock /usr/bin/docker compose --env-file .env.production -f docker-compose.prod.yml run --rm --no-deps backup
+```
+
+Регулярно проверяйте восстановление на отдельной машине с PostgreSQL 16, AWS CLI и age. Укажите реквизиты доступа к бакету и тестовой БД, скачайте выбранный объект и восстановите в пустую базу
+
+```bash
+set -eo pipefail
+aws --endpoint-url "$BACKUP_ENDPOINT" s3 cp "s3://$BACKUP_BUCKET/$KEY" copy.dump.age
+createdb shveypotok_restore
+age -d -i recovery.key copy.dump.age | pg_restore --exit-on-error --no-owner --no-acl -d shveypotok_restore
+psql shveypotok_restore -c 'SELECT count(*) FROM work_logs'
+```
 
 `GET /api/health` выполняет `SELECT 1` и `PING`. Ответ содержит `status`, `postgres` и `redis`. Код 200 означает, что оба соединения работают. При сбое хотя бы одного из них возвращается 503. Эта проверка не охватывает воркер, S3 и внешние API.
 

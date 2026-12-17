@@ -1,8 +1,6 @@
 name: shveypotok
 
 x-app: &app
-  image: shveypotok:local
-  build: .
   env_file: .env
   environment:
     DATABASE_URL: postgresql://shveypotok:${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD}@postgres:5432/shveypotok
@@ -63,17 +61,23 @@ services:
 
   web:
     <<: *app
+    image: shveypotok:local
+    build:
+      context: .
+      target: web
+      args: { WEB_BASE: node:24-alpine }
     ports:
-      - "127.0.0.1:3001:3001"
+      - "127.0.0.1:3001:3000"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1))"]
       interval: 15s
       timeout: 5s
       retries: 3
 
   worker:
     <<: *app
-    command: ["npm", "run", "worker:start"]
+    image: shveypotok-worker:local
+    build: { context: ., target: worker }
     stop_grace_period: 30s
 
 volumes:

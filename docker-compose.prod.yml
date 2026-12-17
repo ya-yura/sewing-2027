@@ -1,0 +1,103 @@
+name: shveypotok-prod
+
+x-database: &database
+  DATABASE_URL: postgresql://shveypotok:${POSTGRES_PASSWORD:?}@postgres:5432/shveypotok
+
+x-app: &app
+  init: true
+  restart: unless-stopped
+  environment:
+    <<: *database
+    APP_URL: https://${SITE_DOMAIN:?}
+    REDIS_URL: redis://redis:6379/0
+    AUTH_SECRET: ${AUTH_SECRET:?}
+    S3_ENDPOINT: ${S3_ENDPOINT:?}
+    S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+    S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+    S3_BUCKET: ${S3_BUCKET:?}
+    DADATA_API_KEY: ${DADATA_API_KEY:?}
+    TOCHKA_API_TOKEN: ${TOCHKA_API_TOKEN:?}
+    TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?}
+    TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+    TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shveypotok
+      POSTGRES_DB: shveypotok
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "shveypotok", "-d", "shveypotok"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    build: { context: ., target: migrate }
+    environment: *database
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  web:
+    <<: *app
+    build:
+      context: .
+      target: web
+      args: { WEB_BASE: "node:24-alpine" }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    <<: *app
+    build: { context: ., target: worker }
+    stop_grace_period: 30s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?}
+    depends_on:
+      web: { condition: service_healthy }
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+
+  backup:
+    profiles: [backup]
+    build: { context: ., dockerfile: scripts/backup.Dockerfile }
+    env_file: .env.backup
+    environment:
+      PGHOST: postgres
+      PGUSER: shveypotok
+      PGDATABASE: shveypotok
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:
+  caddydata:
+  caddyconfig:

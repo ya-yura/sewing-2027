@@ -10,3 +10,15 @@ src/generated
 *.tsbuildinfo
 next-env.d.ts
 **/*.md
+playwright-report/
+test-results/
+backups/
+*.age
+*.key
+*.pem
+.backup.lock
+*.dump
+e2e
+tests
+**/__tests__
+playwright.config.ts

@@ -10,3 +10,11 @@ src/generated/
 !.env.example
 *.log
 .DS_Store
+playwright-report/
+test-results/
+backups/
+*.age
+*.key
+*.pem
+.backup.lock
+*.dump
