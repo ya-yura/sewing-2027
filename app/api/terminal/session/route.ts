@@ -1,6 +1,6 @@
-import { endpoint } from "@/lib/auth/http";
+import { endpoint, privateJson } from "@/lib/auth/http";
 import { sessionSeconds } from "@/lib/auth/session";
-import { operator, privateJson } from "@/lib/terminal/operator";
+import { operator } from "@/lib/terminal/operator";
 
 export const GET = endpoint(async request => {
   const { session, scope, shop } = await operator(request);

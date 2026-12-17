@@ -1,24 +1,9 @@
-import { Prisma, type PayrollAdjustmentType } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import type { TenantDb } from "@/lib/db";
 import type { Payment, Period } from "./types";
+import { accountingDates, labels, moscow, signedAmount } from "@/lib/payroll/calc";
 
 const Decimal = Prisma.Decimal;
-const titles = { BONUS: "Премия", DEFECT: "Брак", ADVANCE: "Аванс", HOURLY: "Почасовая оплата" };
-const day = 86400000;
-const moscow = 3 * 3600000;
-
-export function accountingDates(now: Date) {
-  // periodDate — календарная дата в PostgreSQL, scannedAt — момент времени.
-  const local = new Date(now.getTime() + moscow);
-  const today = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
-  const week = today - ((local.getUTCDay() + 6) % 7) * day;
-  const month = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1);
-  return { today, week, month };
-}
-
-export function adjustment(type: PayrollAdjustmentType, amount: Prisma.Decimal) {
-  return type === "ADVANCE" || type === "DEFECT" ? amount.abs().negated() : amount;
-}
 
 export async function earnings(db: TenantDb, userId: string, now = new Date()): Promise<Period[]> {
   const { today, week, month } = accountingDates(now);
@@ -55,9 +40,9 @@ export async function earnings(db: TenantDb, userId: string, now = new Date()): 
     const changes: Payment[] = [];
     for (const row of adjustments) {
       if (row.periodDate.getTime() < since) continue;
-      const value = adjustment(row.type, row.amountRub);
+      const value = signedAmount(row.type, row.amountRub);
       total = total.plus(value);
-      changes.push({ name: titles[row.type], amount: value.toFixed(2), detail: row.reason });
+      changes.push({ name: labels[row.type], amount: value.toFixed(2), detail: row.reason });
     }
     return {
       label, total: total.toFixed(2), adjustments: changes,

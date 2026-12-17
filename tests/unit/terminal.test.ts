@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, it } from "vitest";
 import { scanBuffer } from "@/lib/terminal/scanner";
 import { scanInput } from "@/lib/terminal/work";
-import { accountingDates } from "@/lib/terminal/earnings";
+import { accountingDates } from "@/lib/payroll/calc";
 
 it("сканер читает быстрый QR до Enter в обеих раскладках, пропускает поля и медленный ввод", () => {
   const token = "abcdef01-2345-4678-9012-abcdef012345";

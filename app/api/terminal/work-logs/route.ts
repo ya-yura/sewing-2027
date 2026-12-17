@@ -1,6 +1,6 @@
-import { endpoint } from "@/lib/auth/http";
+import { endpoint, privateJson } from "@/lib/auth/http";
 import { touchSession } from "@/lib/auth/session";
-import { operator, privateJson } from "@/lib/terminal/operator";
+import { operator } from "@/lib/terminal/operator";
 import { recordWork, scanInput } from "@/lib/terminal/work";
 
 export const POST = endpoint(async request => {

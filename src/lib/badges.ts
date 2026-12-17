@@ -16,6 +16,29 @@ function fit(font: PDFFont, text: string, size: number, width: number) {
   return chars.length === Array.from(text).length ? text : chars.slice(0, -1).join("") + "…";
 }
 
+export function wrap(text: string, font: PDFFont, size: number, width: number) {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.trim().split(/\s+/)) {
+    const next = line ? line + " " + word : word;
+    if (font.widthOfTextAtSize(next, size) <= width) {
+      line = next;
+      continue;
+    }
+    if (line) lines.push(line);
+    line = "";
+    for (const char of word) {
+      if (font.widthOfTextAtSize(line + char, size) > width) {
+        lines.push(line);
+        line = "";
+      }
+      line += char;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 export async function sheet() {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);

@@ -8,9 +8,6 @@ async function records(key: keyof typeof sections, { db, session }: Awaited<Retu
     case "rates":
       return (await db.techOperation.findMany({ take, orderBy: { seqOrder: "asc" }, select: { name: true, rateRub: true } }))
         .map(row => row.name + " · " + row.rateRub.toFixed(2) + " ₽");
-    case "payroll":
-      return (await db.payrollPeriod.findMany({ take, orderBy: { startDate: "desc" }, select: { startDate: true, endDate: true } }))
-        .map(row => row.startDate.toLocaleDateString("ru-RU") + " — " + row.endDate.toLocaleDateString("ru-RU"));
     case "finances":
       return (await db.invoiceSaas.findMany({ take, select: { invoiceNumber: true, amountRub: true } }))
         .map(row => "№ " + row.invoiceNumber + " · " + row.amountRub.toFixed(2) + " ₽");

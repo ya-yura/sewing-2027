@@ -1,5 +1,5 @@
-import { endpoint } from "@/lib/auth/http";
-import { operator, privateJson } from "@/lib/terminal/operator";
+import { endpoint, privateJson } from "@/lib/auth/http";
+import { operator } from "@/lib/terminal/operator";
 import { earnings } from "@/lib/terminal/earnings";
 
 export const GET = endpoint(async request => {

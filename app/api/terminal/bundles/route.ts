@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { endpoint } from "@/lib/auth/http";
-import { operator, privateJson } from "@/lib/terminal/operator";
+import { endpoint, privateJson } from "@/lib/auth/http";
+import { operator } from "@/lib/terminal/operator";
 import { offlineCards, readCard, token } from "@/lib/terminal/work";
 
 export const POST = endpoint(async request => {

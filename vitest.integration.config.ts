@@ -11,6 +11,8 @@ export default defineConfig({
     ...base.test,
     name: "integration",
     include: ["tests/integration/**/*.test.ts"],
+    // Сценарии SERIALIZABLE используют общие таблицы. Гонки внутри тестов остаются параллельными.
+    fileParallelism: false,
     testTimeout: 10000,
   },
 });

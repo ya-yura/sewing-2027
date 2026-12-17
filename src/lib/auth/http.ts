@@ -11,6 +11,10 @@ export class AccessError extends Error {
   }
 }
 
+export function privateJson(value: unknown, status = 200) {
+  return Response.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
+}
+
 export function clientIp(request: Request) {
   const ip = request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   if (!ip || !isIP(ip)) throw new AccessError("Не удалось определить адрес подключения.", 400);
@@ -51,6 +55,9 @@ export function endpoint(handler: (request: Request) => Promise<Response | void>
       });
       if (error instanceof z.ZodError || error instanceof SyntaxError) {
         return Response.json({ error: "Проверьте заполнение полей формы." }, { status: 400 });
+      }
+      if (error instanceof Error && error.message.includes("Расчётный период закрыт")) {
+        return Response.json({ error: "Расчётный период закрыт. Изменения запрещены." }, { status: 409 });
       }
       const code = error instanceof Error && "code" in error ? error.code : "";
       if (code === "P2034") return Response.json({ error: "Данные изменились. Обновите список и повторите." }, { status: 409 });

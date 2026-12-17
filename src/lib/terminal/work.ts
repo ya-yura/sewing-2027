@@ -5,6 +5,8 @@ import { AccessError } from "@/lib/auth/http";
 import type { TenantDb, Transaction } from "@/lib/db";
 import { snapshotSchema, workingStatuses } from "@/lib/order-input";
 import type { Card, Scan } from "./types";
+import { assertOpen } from "@/lib/payroll/period";
+import { moscowDate } from "@/lib/payroll/calc";
 
 export const token = z.uuid().toLowerCase();
 // Не доверяем полям расчёта, включая присланные клиентом сумму, расценку и количество.
@@ -100,6 +102,7 @@ export async function recordWork(db: TenantDb, actor: { tenantId: string; userId
       if (!bundle) throw new AccessError("Пачка не найдена.", 404);
       const { operations } = workSheet.parse(bundle.order.techSnapshotJson);
       const scannedAt = new Date();
+      await assertOpen(tx, moscowDate(scannedAt));
       const rows = operationKeys.map((operationKey, index) => {
         const op = operations.find(row => row.operationKey === operationKey);
         if (!op) throw new AccessError("Операции нет в техкарте заказа.");

@@ -24,11 +24,11 @@ export function permissions(role: UserRole, hideContractPrice = false) {
     catalog: owner || tech,
     warehouse: owner || tech || role === "CUTTER",
     finances: owner,
-    payroll: owner,
+    payroll: owner || tech,
     ownWork: role === "SEAMSTRESS",
     kiz: owner || role === "PACKER_QC",
     portal: owner,
   };
 }
 
-export type WorkspaceRight = "manageShop" | "warehouse" | "catalog" | "orders" | "createOrders" | "cutOrders" | "splitBundles" | "ownWork";
+export type WorkspaceRight = "manageShop" | "warehouse" | "catalog" | "orders" | "createOrders" | "cutOrders" | "splitBundles" | "ownWork" | "payroll";

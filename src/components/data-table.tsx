@@ -36,8 +36,15 @@ export function DataTable<T>({ data, columns, empty = "Записей пока �
 
 export type Choice = { id: string; name: string };
 export function ClientSelect({ clients, initial, filter = false }: { clients: Choice[]; initial?: string; filter?: boolean }) {
-  return <label>Заказчик<select name="clientId" required={!filter} defaultValue={initial ?? ""}>
-    <option value="">{filter ? "Все заказчики" : "Выберите заказчика"}</option>
-    {clients.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+  return <ChoiceSelect name="clientId" label="Заказчик" items={clients} initial={initial} required={!filter}
+    placeholder={filter ? "Все заказчики" : "Выберите заказчика"} />;
+}
+
+export function ChoiceSelect({ name, label, items, initial, required, placeholder }: {
+  name: string; label: string; items: Choice[]; initial?: string; required: boolean; placeholder: string;
+}) {
+  return <label>{label}<select name={name} required={required} defaultValue={initial ?? ""}>
+    <option value="">{placeholder}</option>
+    {items.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
   </select></label>;
 }

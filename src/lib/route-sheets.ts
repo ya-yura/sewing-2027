@@ -1,5 +1,5 @@
-import { PageSizes, rgb, type PDFFont } from "pdf-lib";
-import { qrImage, sheet } from "./badges";
+import { PageSizes, rgb } from "pdf-lib";
+import { qrImage, sheet, wrap } from "./badges";
 
 type Card = {
   bundleCode: string; qrToken: string; color: string; size: string; qtyCurrent: number;
@@ -11,29 +11,6 @@ export type SheetFormat = "a4" | "thermal";
 const mm = 72 / 25.4;
 const ink = rgb(.07, .16, .15);
 const accent = rgb(.02, .32, .27);
-
-function wrap(text: string, font: PDFFont, size: number, width: number) {
-  const lines: string[] = [];
-  let line = "";
-  for (const word of text.trim().split(/\s+/)) {
-    const next = line ? line + " " + word : word;
-    if (font.widthOfTextAtSize(next, size) <= width) {
-      line = next;
-      continue;
-    }
-    if (line) lines.push(line);
-    line = "";
-    for (const char of word) {
-      if (font.widthOfTextAtSize(line + char, size) > width) {
-        lines.push(line);
-        line = "";
-      }
-      line += char;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}
 
 export async function routeSheets(format: SheetFormat, order: Route, cards: Card[]) {
   const { doc, regular, bold } = await sheet();

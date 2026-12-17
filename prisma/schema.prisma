@@ -104,6 +104,7 @@ model Tenant {
   planTier          PlanTier  @default(START) @map("plan_tier")
   subscriptionUntil DateTime? @map("subscription_until") @db.Timestamptz(3)
   settingsJson      Json      @default("{}") @map("settings_json")
+  payrollRevision   Int       @default(0) @map("payroll_revision")
 
   users              User[]
   clients            Client[]
@@ -396,6 +397,7 @@ model WorkLog {
   @@unique([clientEventId])
   @@index([tenantId, scanId])
   @@index([tenantId, userId, scannedAt])
+  @@index([tenantId, scannedAt])
   @@map("work_logs")
 }
 
@@ -416,6 +418,7 @@ model PayrollAdjustment {
   bundle    Bundle? @relation(fields: [tenantId, bundleId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([tenantId, userId, periodDate])
+  @@index([tenantId, periodDate])
   @@map("payroll_adjustments")
 }
 
