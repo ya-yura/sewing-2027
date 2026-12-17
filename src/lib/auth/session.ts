@@ -76,7 +76,7 @@ export const current = cache(async () => {
   const rights = permissions(session.role, shop.hideContractPrice);
   const plan = quotas(shop);
   return { session, db, shop, plan, fullName: user.fullName,
-    rights: { ...rights, kiz: rights.kiz && plan.kiz, portal: rights.portal && plan.portal } };
+    rights: { ...rights, kiz: rights.kiz && plan.kiz, manageKiz: rights.manageKiz && plan.kiz, portal: rights.portal && plan.portal } };
 });
 
 export async function touchSession(verified?: Session) {

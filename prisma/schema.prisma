@@ -442,8 +442,8 @@ model OrderGtinMap {
   id        String  @id @default(uuid()) @db.Uuid
   tenantId  String  @map("tenant_id") @db.Uuid
   orderId   String  @map("order_id") @db.Uuid
-  color     String
-  size      String
+  color     String?
+  size      String?
   gtin14    String  @db.VarChar(14)
   mpBarcode String? @map("mp_barcode")
 

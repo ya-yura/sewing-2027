@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cabinet } from "@/lib/auth/session";
 import { sectionKeys, sections } from "@/lib/sections";
@@ -29,6 +30,7 @@ export default async function Section({ params }: { params: Promise<{ section: s
   if (!key || !context.rights[key]) notFound();
   const rows = await records(key, context);
   return <div className="stack"><h1>{sections[key]}</h1>
+    {key === "kiz" && context.rights.manageKiz && <Link className="action self-start" href="/dashboard/orders">Выбрать заказ для маркировки</Link>}
     <section className="sheet stack">{rows.length ? rows.map((row, i) => <p key={i}>{row}</p>) : "Записей пока нет."}</section>
   </div>;
 }

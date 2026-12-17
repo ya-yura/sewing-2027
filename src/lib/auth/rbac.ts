@@ -26,9 +26,10 @@ export function permissions(role: UserRole, hideContractPrice = false) {
     finances: owner,
     payroll: owner || tech,
     ownWork: role === "SEAMSTRESS",
-    kiz: owner || role === "PACKER_QC",
+    kiz: owner || tech || role === "PACKER_QC",
+    manageKiz: owner || tech,
     portal: owner,
   };
 }
 
-export type WorkspaceRight = "manageShop" | "warehouse" | "catalog" | "orders" | "createOrders" | "cutOrders" | "splitBundles" | "ownWork" | "payroll";
+export type WorkspaceRight = "manageShop" | "warehouse" | "catalog" | "orders" | "createOrders" | "cutOrders" | "splitBundles" | "ownWork" | "payroll" | "manageKiz";
