@@ -15,6 +15,7 @@ playwright-report/
 test-results/
 backups/
 outputs/krasnodar-20261219/
+outputs/krasnodar-20261220/
 *.age
 *.key
 *.pem
